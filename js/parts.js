@@ -15,18 +15,18 @@ var PARTS = {
 };
 var PART_OF = (() => {
   const m = {}, put = (p, ids) => ids.split(' ').forEach(id => { m[id] = p; });
-  put('prep', 'modeh torahbl tallit matovu yigdal brachot korbanot ketoret ps30 hodu');
-  put('open', 'ash-mi offer-mi mi-shab1 vehu arvit0');
+  put('prep', 'modeh torahbl tallit matovu yigdal brachot korbanot ketoret ps30 hodu akedah korbanot2');
+  put('open', 'ash-mi offer-mi mi-shab1 vehu arvit0 barchuv achot kolnidrei elnora');
   put('songs', 'baruch todah shabpsalms ashrei halleluyah azyashir nishmat yishtabach');
-  put('welcome', 'kabshab lecha ps92 bameh');
+  put('welcome', 'kabshab lecha ps92 bameh madlikin');
   put('shema', 'barchu yotzer yotzershab ahavah shema geulah arvit1 arvit2 arvitshab1 arvitshab2 boruch');
-  put('amida', 'amida-sh amida-mi amida-ar amida-shab amida-shabday amida-mishab amida-yt machzor kedusha-sh kedusha-mi kedusha-shab vayechulu');
-  put('after', 'lulav hallel avinu tachanun tachanun-mi yehishem');
-  put('torah', 'torah torahreturn torahshab returnshab communal');
+  put('amida', 'amida-sh amida-mi amida-ar amida-shab amida-shabday amida-mishab amida-yt amida-rh amida-yk neilah kedusha-sh kedusha-mi kedusha-shab vayechulu');
+  put('after', 'lulav hallel avinu tachanun tachanun-mi yehishem hoshanot selichot');
+  put('torah', 'torah torahreturn torahshab returnshab communal torahmi haftarah yehiratz newmonth avhar yizkor shofar gomel');
   put('megillah', 'megillah');
-  put('musaf', 'musaf-shab musaf-rc musaf-yt kedusha-mus');
-  put('close', 'uva beit kadshalem aleinu shiryom barchinafshi ledavid kaveh six einkel anim afterMusaf ps67 shirlam motz tzidkat omer');
-  put('home', 'candles children shalom eshet kiddush kiddushyt kiddushday sukkah havdalah chanlight');
+  put('musaf', 'musaf-shab musaf-rc musaf-yt musaf-rh musaf-yk geshem tal hayom kedusha-mus');
+  put('close', 'uva beit kadshalem aleinu shiryom barchinafshi ledavid kaveh six einkel anim afterMusaf ps67 shirlam motz tzidkat omer festpsalm barchu2 ps23 ps111 adonolam kaddishy kadrab veyiten eicha veata tashlich nedarim eruvtav atzmaut neilahend');
+  put('home', 'candles children shalom eshet kiddush kiddushyt kiddushday sukkah havdalah chanlight candlesyk kiddushrh kiddushytday simanim havdalahyt');
   return m;
 })();
 // Shown once at the top of a service
@@ -35,6 +35,8 @@ var INTRO = {
   shabshacharit: 'The Shabbat morning service. It is longer than on a weekday, with more songs, the weekly Torah portion and a second Amidah called Musaf. There is no asking for daily needs today.',
   mincha: 'The afternoon service, and the shortest: a pause in the middle of a busy day. Its heart is the Amidah. Say it before sunset.',
   maariv: 'The evening service. The Jewish day begins at night, so this is the first prayer of the new day. Its two main parts are the Shema and the Amidah.',
+  neilah: 'The closing service of Yom Kippur, said as the sun goes down. The gates of the day are about to close, and the whole congregation stands together one last time.',
+  kolnidrei: 'The night of Yom Kippur. It begins before sunset with Kol Nidrei, and then the evening service. The day’s confessions begin in its Amidah.',
   kabshab: 'Friday night. First Shabbat is welcomed with song, then comes the evening service, and then Kiddush at the table.'
 };
 var AMIDAH_NAME = 'Shemoneh Esreh';
@@ -186,6 +188,45 @@ var SUBS = {
   'Washing before bread': 'Pour water over each hand from a cup, say this, dry your hands, and do not talk until you have eaten some bread.',
   'Putting up a mezuzah': 'Say it just before fixing the mezuzah to the right-hand doorpost as you come in.',
   'Immersing new dishes': 'For new metal or glass dishes, dipped in a mikveh before their first use.',
+  'Returning the Torah': 'The scroll goes back to the ark while the congregation stands.',
+  'The basin and the ashes': 'The first two jobs of the day in the Temple: washing at the basin, and clearing the altar.',
+  'The order of the Temple day': 'Abaye’s list of the morning’s work in the Temple, step by step.',
+  'Where are the offerings brought?': 'A chapter of Mishnah that lists each offering and its place. It is part of the day’s learning.',
+  'Rabbi Yishmael’s thirteen rules': 'The rules for drawing law from the Torah’s words. With ten, the Teachers’ Kaddish follows this learning.',
+  'How to answer': 'Two short answers to learn. Listen for them in every blessing the leader says aloud.',
+  'For a father': 'Add his Hebrew name and his father’s name.',
+  'For a mother': 'Add her Hebrew name and her father’s name.',
+  'For other relatives': 'Add the name of each person you remember.',
+  'God, slow to anger': 'It opens the prayers for forgiveness on a fast.',
+  'God, the King': 'It leads into the Thirteen Attributes.',
+  'The Thirteen Attributes': 'Exodus 34. God’s own words to Moses about mercy. Said aloud, standing, with ten.',
+  'Confession': 'Stand, bend a little, and tap your chest lightly at each word. It is said as “we”, so that nobody confesses alone.',
+  '4. The day, and God’s kingship': 'Malchuyot: the holiness of the day, with ten verses about God as King.',
+  '5. Remembrance': 'Zichronot: God remembers every person and every promise, in ten verses.',
+  '6. The shofar': 'Shofarot: the shofar at Sinai and the shofar that will gather us home, in ten verses.',
+  '7. The Temple service': 'That our prayer be welcomed, and the service return to Zion.',
+  '8. Thanks': 'Bow at the start and at the end. Thanks for our lives, and for miracles that come every day.',
+  '9. Peace': 'The Amidah ends by asking for peace.',
+  'The short confession': 'Ashamnu, in the order of the alphabet. Tap your chest lightly at each word.',
+  'Al Chet, the long confession': 'Tap your chest at each “for the sin”. You are speaking for everyone, not only for yourself.',
+  'You reach out a hand': 'Said only at Neilah: God holds out a hand to anyone who turns back.',
+  'What are we?': 'How small we are, and how much we were given.',
+  'The blessings': 'The person who blows the shofar says them for everyone. Answer Amen, and do not talk until the last blast.',
+  'After the blasts': 'Verses said once the first blasts are finished.',
+  'Psalm 102': 'A prayer of someone in distress, said on fast days in place of Psalm 67.',
+  'Psalm 107, for Pesach': 'Thanks from people brought out of danger.',
+  'Psalm 68, for Shavuot': 'God’s might at Sinai.',
+  'Psalm 42, for Sukkot': 'Longing for the House of God, as pilgrims come up to it.',
+  'Psalm 12, for Shemini Atzeret': 'A psalm for the eighth day.',
+  'After the reading': 'Verses said when the short reading is done.',
+  'Dates': 'Each food has a wish that plays on its Hebrew or Aramaic name. Bless and eat the first one, then say the wish.',
+  'Beans': 'Rubia, black-eyed peas: may our merits grow.',
+  'Leeks': 'Karti: may those who hate us be cut off.',
+  'Chard or beet greens': 'Silka: may our enemies be gone.',
+  'Squash': 'Kara: may a hard decree be torn up and our merits read out.',
+  'Pomegranate': 'May our merits be as many as its seeds.',
+  'Apple with sugar or honey': 'For a good year, sweet as honey.',
+  'The head of a sheep or fish': 'To be the head and not the tail.',
   'Separating challah': 'When you bake with a large amount of flour, a piece of dough is set aside.'
 };
 if (typeof module !== 'undefined') module.exports = { PARTS, PART_OF, INTRO, SUBS, AMIDAH_NAME };

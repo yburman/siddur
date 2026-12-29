@@ -44,7 +44,7 @@ var NOTES = {
   kaddishy: 'Said by mourners, with ten present. Everyone answers.',
   torah: 'The Torah is read on Mondays, Thursdays and special days. Follow the reading itself in a Chumash.',
   torahreturn: 'The Torah goes back to the ark.',
-  torahshab: 'The Torah is taken out and the weekly portion is read. Follow the reading itself in a Chumash.',
+  torahshab: 'The Torah is taken out and the portion of the day is read. Follow the reading itself in a Chumash.',
   returnshab: 'The Torah goes back to the ark, and Musaf follows.',
   uva: 'Ashrei once more, then verses of hope to close the morning.',
   beit: 'Verses calling the house of Jacob to walk in God’s light.',
@@ -104,7 +104,53 @@ var NOTES = {
   asher: 'Said after using the bathroom and washing: thanks for a body that works.',
   bedtime: 'Shema once more, the last words before sleep.',
   levana: 'Said outdoors at night, in the first half of the month, when the moon is clear.',
-  afterMusaf: 'Words of learning after Musaf.'
+  afterMusaf: 'Words of learning after Musaf.',
+  akedah: 'Genesis 22, and then the first line of Shema, said early in the day. Many leave out the binding of Isaac on Shabbat and festivals.',
+  korbanot2: 'A few pages of Torah, Mishnah and Talmud, so that every day holds some learning. With ten, the Teachers’ Kaddish closes it.',
+  repeat: 'When there are ten, the leader says the whole Amidah again aloud. It began as a way to pray for people who could not read. Your part is to listen and answer.',
+  kadrab: 'The Teachers’ Kaddish, said after learning together. It adds a prayer for teachers and their students.',
+  adonolam: 'A song about God before and after all things. It often ends the service.',
+  yehiratz: 'Four short wishes and a prayer for Jews in danger, said while the scroll is rolled up.',
+  gomel: 'Said by someone who came through danger: an illness, childbirth, a journey over sea or desert, or prison.',
+  haftarah: 'A reading from the Prophets that matches the Torah portion or the day, with blessings before and after.',
+  newmonth: 'On the Shabbat before a new month we announce its day and ask for a good month. It is left out before Tishrei.',
+  avhar: 'A memorial for communities killed in the Crusades and since. It is left out on many joyful Shabbatot.',
+  yizkor: 'A quiet memorial for parents and relatives, four times a year.',
+  torahmi: 'The first three short sections of next week’s portion are read.',
+  veyiten: 'Verses of blessing for the new week, said after Shabbat ends.',
+  selichot: 'Prayers for forgiveness, said on public fasts after the Amidah.',
+  hoshanot: 'We circle the bimah with the lulav and ask to be saved: “Hosha na”.',
+  geshem: 'The prayer for rain. From here on, the Amidah says “He makes the wind blow and the rain fall”.',
+  tal: 'The prayer for dew. From here on, the words about rain stop.',
+  duchan: 'Kohanim, the descendants of Aaron, bless the congregation in the Torah’s own words.',
+  'amida-rh': 'The Rosh Hashanah Amidah has seven blessings. The third is longer, and asks that the whole world come to know God.',
+  'musaf-rh': 'The longest Amidah of the year, with nine blessings. Its three middle ones speak of God as King, of remembering, and of the shofar.',
+  'amida-yk': 'Seven blessings, with the day of forgiveness in the middle, and then the confession.',
+  'musaf-yk': 'Seven blessings with the day’s offerings in the middle, and then the confession. The leader’s repetition adds the Avodah and many poems, which are in a machzor.',
+  neilah: 'The last Amidah of Yom Kippur. “Write us” becomes “seal us”.',
+  neilahend: 'The last words of the day, called out together. One long blast of the shofar ends the fast day’s prayers.',
+  kolnidrei: 'A release from vows, sung three times before the evening service. Then come verses of forgiveness and Shehecheyanu.',
+  candlesyk: 'Light before sunset. The fast and the day begin with these candles.',
+  shofar: 'The center of Rosh Hashanah. The Torah asks us to hear it.',
+  hayom: 'Said after each set of blasts in the leader’s repetition of Musaf.',
+  kiddushrh: 'We make the day holy over wine.',
+  simanim: 'Small foods with a wish for the year, eaten on the first night. Customs differ a great deal, so follow your family.',
+  kiddushytday: 'A short Kiddush before the daytime meal.',
+  tashlich: 'By a river or any water, we ask that our mistakes be carried away. On Shabbat it waits for the second day.',
+  eruvtav: 'When a festival runs into Shabbat, this makes it possible to cook on the festival for Shabbat.',
+  nedarim: 'Before Rosh Hashanah we ask three people to release us from promises we could not keep.',
+  havdalahyt: 'When a festival ends on a weeknight there is wine and one blessing, without spices. After Yom Kippur a flame is added.',
+  eicha: 'The book of Lamentations, for the destruction of the Temple.',
+  atzmaut: 'Customs for Israel’s national days. They differ widely, so they are shown only if you ask for them.',
+  veata: 'The end of Uva LeTzion, said at night after Eicha or the Megillah.',
+  barchu2: 'Barchu once more, for anyone who came late.',
+  festpsalm: 'Each festival has its own psalm.',
+  barchuv: 'Verses said together before the call to prayer.',
+  madlikin: 'A chapter of Mishnah about the Shabbat lamp.',
+  achot: 'A poem from thirteenth-century Spain: may the year and its curses end, may the new year and its blessings begin.',
+  elnora: 'A poem by Moses ibn Ezra: open the gates for us in this last hour.',
+  ps23: '“Adonai is my shepherd.”',
+  ps111: 'A psalm of thanks, in the order of the alphabet.'
 };
 // Shown only when following a minyan: what is happening around you and when to answer.
 var FOLLOW = {
@@ -134,6 +180,20 @@ var FOLLOW = {
   arvit1: 'The leader ends each blessing aloud: answer Amen.',
   arvit2: 'The leader ends each blessing aloud: answer Amen.',
   lecha: 'Sung together. Stand and turn to the door for the last verse.',
+  repeat: 'The leader is saying the Amidah aloud. Do not say it again yourself. Listen, answer “Baruch Hu uvaruch Shemo” and then Amen.',
+  duchan: 'Stand facing the front, eyes down. Answer Amen three times.',
+  kaddishy: 'Mourners say it. Answer the lines marked All.',
+  torahmi: 'Three people are called up. Stand while the scroll is carried and lifted.',
+  haftarah: 'You may sit. Answer Amen to the blessings.',
+  'musaf-shab': 'Go at your own pace. A repetition with its own Kedushah follows.',
+  'musaf-rc': 'Go at your own pace. A repetition follows.',
+  'musaf-yt': 'Go at your own pace. A repetition with its own Kedushah follows.',
+  'musaf-rh': 'Go at your own pace, but stop and listen whenever the shofar sounds.',
+  shofar: 'Everyone stands and is silent from the first blessing to the last blast.',
+  kolnidrei: 'Everyone stands. Say it quietly along with the leader.',
+  neilahend: 'Follow the leader line by line, aloud.',
+  hoshanot: 'If you have a lulav, join the circle. If not, stay in your place and answer.',
+  megillah: 'Follow in a printed text. Stay quiet except at Haman’s name.',
   hallel: 'Stand. The leader says the opening and closing blessings aloud: answer Amen, then say them yourself.'
 };
 // Library shelves: page ids, in order. "@" opens a whole service, "+1" on the day after. A page a tradition does not have is left out.
@@ -142,12 +202,13 @@ var SHELVES = {
     ['Meals', ['food', 'bentch', 'almichya', 'borei']],
     ['Through the day', ['asher', 'travel', 'sights', 'mitzvot']],
     ['Night', ['bedtime', 'omer', 'levana']],
-    ['For mourners', ['kaddishy']]
+    ['With ten', ['gomel']],
+    ['For mourners', ['kaddishy', 'kadrab']]
   ],
   shabbat: [
     ['Friday night', ['candles', '@maariv', 'children', 'shalom', 'eshet', 'kiddush', 'bentch']],
-    ['Shabbat day', ['@shacharit', 'musaf-shab', 'kiddushday', 'zemirot', '@mincha']],
-    ['After dark', ['@maariv+1', 'havdalah']]
+    ['Shabbat day', ['@shacharit', 'musaf-shab', 'haftarah', 'kiddushday', 'zemirot', '@mincha']],
+    ['After dark', ['@maariv+1', 'havdalah', 'veyiten']]
   ]
 };
 if (typeof module !== 'undefined') module.exports = { NOTES, FOLLOW, SHELVES };

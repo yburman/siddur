@@ -1,6 +1,6 @@
 // Keeps the whole book on the device. Written by build/swgen.py: run it after any change.
-const VERSION = 'siddur-d66d525b5d6b';
-const FILES = ["./", "css/siddur.css", "data/ash.json", "data/em.json", "data/psalms.json", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "js/app.js", "js/arch.js", "js/cal.js", "js/notes.js", "js/parsha.js", "js/parts.js", "js/psalmnotes.js", "js/service.js", "js/translit.js", "js/zones.js", "manifest.webmanifest"];
+const VERSION = 'siddur-1b2a2a7d3af1';
+const FILES = ["./", "css/siddur.css", "data/ash.json", "data/em.json", "data/psalms.json", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "js/app.js", "js/arch.js", "js/cal.js", "js/guides.js", "js/notes.js", "js/parsha.js", "js/parts.js", "js/psalmnotes.js", "js/readings.js", "js/rules.js", "js/service.js", "js/translit.js", "js/zones.js", "manifest.webmanifest"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
