@@ -833,11 +833,56 @@ const tick = () => { const n = clock(), k = n.cur + n.heb + set.isr; if (k !== s
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 setInterval(tick, 60000);
 
+/* ---------- New versions ---------- */
+// A phone keeps an installed page open for days, so look for a new version whenever the reader comes back to it.
+// Once the new one is on the phone the page has to load again to show it. That never happens while a prayer is
+// open: it waits for the reader to leave the prayer, then opens the same screen at the same place.
+const RESUME = 'siddur.resume';
+function keepFresh(sw) {
+  let had = !!sw.controller, ready = false, looked = Date.now(), touched = 0, reg = null;
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; }).catch(() => { /* works online */ });
+  const look = () => {
+    if (!reg || document.hidden || Date.now() - looked < 30000) return;
+    looked = Date.now();
+    reg.update().catch(() => { /* no connection: look again next time */ });
+  };
+  const swap = () => {
+    const at = document.activeElement;
+    if (!ready || document.hidden || route.name === 'read' || sheet.open || Date.now() - touched < 1500 || (at && at.matches('input, select, textarea'))) return;
+    // Without a note of the place, stay on this version until the app is next opened
+    try { sessionStorage.setItem(RESUME, JSON.stringify({ route, trail: trail.filter(q => q.name !== 'read'), y: view.scrollTop })); } catch { ready = false; return; }
+    ready = false;
+    location.reload();
+  };
+  // The first visit also ends in a change of controller, but the page already matches it
+  sw.addEventListener('controllerchange', () => { if (had) ready = true; had = true; swap(); });
+  for (const t of ['pointerdown', 'keydown', 'scroll']) addEventListener(t, () => { touched = Date.now(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { look(); swap(); });
+  addEventListener('online', look);
+  setInterval(look, 900000);
+  setInterval(swap, 1000);
+}
+// The screen that was open when a new version took over
+function resumed() {
+  let r = null;
+  try { r = JSON.parse(sessionStorage.getItem(RESUME)); sessionStorage.removeItem(RESUME); } catch { /* start as usual */ }
+  return r && r.route && (TOP[r.route.name] || r.route.name === 'shelf') ? r : null;
+}
+
 theme();
-if (TOP[location.hash.slice(1)]) route = { name: location.hash.slice(1) };
+const was = resumed();
+if (was) { route = was.route; trail = was.trail || []; }
+else if (TOP[location.hash.slice(1)]) route = { name: location.hash.slice(1) };
 render();
-try { history.replaceState({ r: route }, '', '#' + route.name); } catch { /* framed page without history */ }
+if (was) {
+  const here = route, place = () => { if (route === here) view.scrollTop = was.y || 0; };
+  place();
+  // Some lists wait for the texts before they are drawn
+  if (here.name === 'shelf') book(set.nusach).then(() => setTimeout(place), () => { /* the page says so itself */ });
+  toast('Siddur is up to date');
+}
+try { history.replaceState({ r: route }, '', '#' + (route.id || route.name)); } catch { /* framed page without history */ }
 connect();
 // As an ordinary website the whole book is kept on the phone, so it opens without a connection
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => { /* works online */ });
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) keepFresh(navigator.serviceWorker);
 }
