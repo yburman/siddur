@@ -315,6 +315,8 @@ function openPsalm(n) {
   go({ name: 'read' });
 }
 const psTitle = n => [`Psalm ${n}`, `תהלים ${Cal.letters(n)}`];
+// A title in the reader: the Hebrew name large, the English name small below it
+const names = (tag, en, he) => he ? `<${tag} lang="he">${he}</${tag}><p class="eng">${en}</p>` : `<${tag}>${en}</${tag}>`;
 function titleOf(b, id) {
   if (id.startsWith('ps:')) return psTitle(+id.slice(3));
   const p = b.pages[id];
@@ -351,19 +353,19 @@ async function drawReader() {
     const cur = me.ids[i], id = cur.id, [t0, h] = titleOf(b, id), t = cur.t || t0, o = { i, id, t, h, num: cur.num, subs: [], part: svc ? partOf(me, i) : '' };
     me.out.push(o);
     const body = ps ? (set.notes ? `<p class="note">${PSALM_NOTES[i]}</p>` : '') + psalmBody(b[i]) : pageBody(b, b.pages[id], cur, me, o, svc ? 'h4' : 'h2');
-    return `<section class="sec" id="s${i}" data-id="${id}"><header class="title"><${tag}>${t}</${tag}><p lang="he">${h}</p><div class="rule"></div>${ps ? '' : chips(b.pages[id], id, nus, me)}</header>${body}</section>${skipLine(gaps[i], b, o.gone)}`;
+    return `<section class="sec" id="s${i}" data-id="${id}"><header class="title">${names(tag, t, h)}<div class="rule"></div>${ps ? '' : chips(b.pages[id], id, nus, me)}</header>${body}</section>${skipLine(gaps[i], b, o.gone)}`;
   };
   let body = '';
   if (svc) {
     const seen = new Set(), day = Cal.day(me.abs, set.isr);
     const intro = me.svc === 'maariv' && day.yk ? 'kolnidrei' : me.svc === 'maariv' && day.shab ? 'kabshab' : me.svc === 'shacharit' && day.shab ? 'shabshacharit' : me.svc;
     const other = clock().days[me.svc] !== me.abs;
-    body = me.sp ? speedIntro(me, b, other) : `<header class="intro">${Arch.small(me.svc, Cal.fromAbs(me.abs).d)}<h1>${name}</h1><p lang="he">${Translit.display(Service.ALL[me.svc][1], set.nekudot)}</p>${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}${set.notes ? `<p class="note">${INTRO[intro]}</p>` : ''}${me.own ? '<div class="modes"><button data-mode="speed">Back to Speed Mode</button></div>' : ''}</header>${skipLine(gaps[-1], b)}`;
+    body = me.sp ? speedIntro(me, b, other) : `<header class="intro">${Arch.small(me.svc, Cal.fromAbs(me.abs).d)}${names('h1', name, Translit.display(Service.ALL[me.svc][1], set.nekudot))}${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}${set.notes ? `<p class="note">${INTRO[intro]}</p>` : ''}${me.own ? '<div class="modes"><button data-mode="speed">Back to Speed Mode</button></div>' : ''}</header>${skipLine(gaps[-1], b)}`;
     for (let i = 0; i < me.ids.length;) {
       const p = partOf(me, i), P = PARTS[p];
       let inner = '', first = i;
       while (i < me.ids.length && partOf(me, i) === p) inner += section(i++, 'h3');
-      body += `<div class="part c-${P.c}" data-first="${first}"><header class="band">${me.sp && me.ids[first].num ? `<span class="num" aria-label="Section ${me.ids[first].num} of ${me.sp.total}">${me.ids[first].num}</span>` : ''}<h2>${P.t}</h2><p lang="he">${Translit.display(P.h + (isWeekAmidah(me.ids[first].id) ? ' · שְׁמוֹנֶה עֶשְׂרֵה' : ''), set.nekudot)}</p>${set.notes && !seen.has(p) ? `<p class="note">${P.n}</p>` : ''}</header><div class="page">${inner}</div></div>`;
+      body += `<div class="part c-${P.c}" data-first="${first}"><header class="band">${me.sp && me.ids[first].num ? `<span class="num" aria-label="Section ${me.ids[first].num} of ${me.sp.total}">${me.ids[first].num}</span>` : ''}${names('h2', P.t, Translit.display(P.h + (isWeekAmidah(me.ids[first].id) ? ' · שְׁמוֹנֶה עֶשְׂרֵה' : ''), set.nekudot))}${set.notes && !seen.has(p) ? `<p class="note">${P.n}</p>` : ''}</header><div class="page">${inner}</div></div>`;
       seen.add(p);
     }
     if (me.sp) body += speedOutro(me, b);
@@ -486,7 +488,7 @@ function pageBody(b, p, cur, me, o_, tag) {
       const nx = items[n + 1];
       if (!nx || nx.hd) continue; // nothing to say under this heading today
       const note = SUBS[`${cur.id}|${i.hd}`] || SUBS[i.hd];
-      out.push(`<div class="sub" id="s${o_.i}-${o_.subs.length}"><${tag}>${esc(i.hd)}</${tag}>${i.hh ? `<p lang="he">${esc(i.hh)}</p>` : ''}</div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
+      out.push(`<div class="sub" id="s${o_.i}-${o_.subs.length}">${names(tag, esc(i.hd), i.hh ? esc(i.hh) : '')}</div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
       o_.subs.push([i.hd, i.hh]);
       const c = cues.find(c => c.h === i.hd);
       if (c) out.push(cue(c));
@@ -562,7 +564,7 @@ function speedIntro(me, b, other) {
     return `<button class="c-${P.c}" data-goto="${x.i}"><i class="num">${x.num || ''}</i><span><b>${P.t}</b><small>${names.join(', ')}</small></span></button>`;
   }).join('');
   const today = T.st && set.cal === 'auto', L = today ? Speed.limits(me.svc, T, hhmm, me.ids) : [];
-  return `<header class="intro speed"><p class="mode">${ic(I.bolt)}${min ? 'Emergency Minimum' : 'Speed Mode'}</p><h1>${Service.ALL[me.svc][0]}</h1><p lang="he">${Translit.display(Service.ALL[me.svc][1], set.nekudot)}</p><p class="count">${count}</p>${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}
+  return `<header class="intro speed"><p class="mode">${ic(I.bolt)}${min ? 'Emergency Minimum' : 'Speed Mode'}</p>${names('h1', Service.ALL[me.svc][0], Translit.display(Service.ALL[me.svc][1], set.nekudot))}<p class="count">${count}</p>${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}
     ${note ? `<div class="alert ${note[0]}" role="note"><p>${note[1]}</p><p class="src">${srcLong(note[2])}</p>${/^(soon|gra)$/.test(T.st) && me.svc !== 'mincha' ? `<button class="btn" data-goto="${me.ids.findIndex(x => x.id === 'shema')}">Say the Shema now</button>` : ''}</div>` : ''}
     ${min ? `<div class="alert mid"><p>This is less than a service. It is for real need, not for every day. ${me.svc === 'shacharit' ? 'The sources let a person shorten Pesukei DeZimra in order to pray the Amidah with a minyan. When only time is short, opinions differ, so ask a rabbi.' : 'If you have a few minutes more, use Speed Mode.'}</p></div>` : ''}
     <div class="plan" aria-label="Sections">${plan}</div>
