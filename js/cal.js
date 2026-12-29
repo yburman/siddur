@@ -312,9 +312,9 @@ var Cal = (function () {
       const q = Math.cos(z * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec);
       return Math.abs(q) > 1 ? null : 4 * Math.acos(q) / rad;
     };
-    const a = at(90.833), b = at(106.1);
-    if (a === null) return { dawn: 300, rise: 360, noon: 720, set: 1080, rough: true };
-    return { dawn: b === null ? noon - a - 72 : noon - b, rise: noon - a, noon, set: noon + a };
+    const a = at(90.833), b = at(106.1), c3 = at(98.5); // sunrise and sunset, dawn, three small stars
+    if (a === null) return { dawn: 300, rise: 360, noon: 720, set: 1080, stars: 1125, rough: true };
+    return { dawn: b === null ? noon - a - 72 : noon - b, rise: noon - a, noon, set: noon + a, stars: noon + (c3 === null ? a + 45 : c3) };
   }
 
   return { isLeap, toAbs, fromAbs, absOf, civil, monthDays, monthName, letters, hebrewDate, englishDate, parsha, setCity, newMonthAfter, day, tachanun, flags, test, occasions, sun, yearLength };

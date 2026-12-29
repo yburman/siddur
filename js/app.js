@@ -18,13 +18,14 @@ const I = {
   moon: '<path d="M19 14.500A7.500 7.500 0 1 1 10 5a6 6 0 0 0 9 9.500z"/>',
   down: '<path d="M6 9.500l6 6 6-6"/>',
   jump: '<g stroke="none"><circle cx="5" cy="6.500" r="2" fill="var(--gold)"/><circle cx="5" cy="12" r="2" fill="var(--blue)"/><circle cx="5" cy="17.500" r="2" fill="var(--plum)"/></g><path d="M10.500 6.500H20M10.500 12H20M10.500 17.500H17"/>',
+  bolt: '<path d="M13 3.500L6 13.500h5.500L11 20.500l7-10h-5.500z"/>',
   stand: '<circle cx="12" cy="4.500" r="2"/><path d="M12 8v7M8.500 11h7M12 15l-2.500 6M12 15l2.500 6"/>', sit: '<circle cx="9" cy="4.500" r="2"/><path d="M9 8v6.500h6V21M9 10.500h4.500M5.500 9v9H9"/>', bow: '<circle cx="5.500" cy="9.500" r="2"/><path d="M8.500 9.500C12 7.500 15 9 15.500 12L16 21M10.500 9.500v5"/>',
   learn: '<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.500a2.500 2.500 0 1 1 3.700 2.200c-.9.5-1.300 1-1.300 2M12 16.600v.1"/>',
   people: '<circle cx="9" cy="8.500" r="3"/><path d="M3.500 19c.3-4 2.500-6 5.500-6s5.200 2 5.500 6M15 5.800a3 3 0 0 1 0 5.400M17 13.500c2.200.7 3.400 2.500 3.500 5.500"/>'
 };
 
 /* ---------- State ---------- */
-const DEFAULTS = { nusach: 'ash', minyan: 'alone', interlinear: true, english: true, translit: true, nekudot: true, notes: true, guide: true, size: 1, cal: 'auto', date: '', after: 'auto', afterDay: 0, isr: false, theme: 'auto', city: 'open', season: 'auto', natl: 'no', dew: 'auto', tefillin: 'auto', boruch: 'auto', ledavid: 'yes' };
+const DEFAULTS = { nusach: 'ash', minyan: 'alone', interlinear: true, english: true, translit: true, nekudot: true, notes: true, guide: true, size: 1, cal: 'auto', date: '', after: 'auto', afterDay: 0, isr: false, theme: 'auto', city: 'open', season: 'auto', natl: 'no', dew: 'auto', tefillin: 'auto', boruch: 'auto', ledavid: 'yes', mode: 'full', emerg: false, who: 'any' };
 const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const KEY = 'siddur.v1';
 let S = { set: { ...DEFAULTS, isr: /Jerusalem|Tel_Aviv/.test(zone) }, marks: [], last: null, at: 0 };
@@ -205,7 +206,7 @@ function drawToday() {
   const now = clock(), f = now.day, l = lastInfo(now), others = Object.keys(f.yk ? { shacharit: 1, mincha: 1, neilah: 1, maariv: 1 } : Service.NAMES).filter(k => k !== now.cur);
   const n = Service.ALL[now.cur];
   view.innerHTML = `<div class="wrap today"><header><p class="hdate" lang="he">${Cal.hebrewDate(f)}</p><h1>${greeting(f, now)}</h1><p class="occasion">${esc(occasion(f))}</p></header>
-    <button class="window" data-svc="${now.cur}" aria-label="Open ${serviceTitle(now.cur, now.days[now.cur])}, the current service">${Arch.big(now.cur, Cal.fromAbs(now.days.maariv).d)}<span class="label"><b>${serviceTitle(now.cur, now.days[now.cur])}</b><span lang="he">${n[1]}</span></span></button>
+    <button class="window" data-svc="${now.cur}" aria-label="Open ${serviceTitle(now.cur, now.days[now.cur])}, the current service">${Arch.big(now.cur, Cal.fromAbs(now.days.maariv).d)}<span class="label"><b>${serviceTitle(now.cur, now.days[now.cur])}</b><span lang="he">${n[1]}</span>${modeNow() === 'full' ? '' : `<i class="mode">${modeNow() === 'min' ? 'Emergency Minimum' : 'Speed Mode'}</i>`}</span></button>
     <div class="tiles">${others.map(k => `<button class="tile" data-svc="${k}">${Arch.small(k, Cal.fromAbs(now.days.maariv).d)}<span><b>${Service.ALL[k][0]}</b><span>${Service.ALL[k][2]}</span></span></button>`).join('')}</div>
     <button class="continue" data-continue><span><b>Continue davening</b><span>${l ? `${serviceTitle(l.svc, l.abs)} · ${esc(l.t)}` : `${serviceTitle(now.cur, now.days[now.cur])}, from the beginning`}</span></span>${ic(I.right)}</button></div>`;
 }
@@ -293,12 +294,16 @@ const fail = () => `<div class="wait"><p>The text did not load. Check your conne
 
 /* ---------- Reader ---------- */
 // ctx: {kind:'svc'|'one'|'ps', svc, abs, on, ids, i, nus}
-function openService(svc, abs, at, n, y) {
-  const ids = Service.pages(abs, svc, opt());
+// mode: 'full' | 'speed' | 'min'. Left out, it follows Settings. A choice made while reading lasts for that service.
+const modeNow = () => (set.mode !== 'speed' ? 'full' : set.emerg ? 'min' : 'speed');
+const clockFor = (svc, abs) => { const now = clock(); return Speed.times(svc, { ...now, live: set.cal === 'auto' && now.days[svc] === abs && (svc !== 'shacharit' || !now.night) }); };
+function openService(svc, abs, at, n, y, own, replace) {
+  const mode = own || modeNow(), sp = mode === 'full' ? null : Speed.build(abs, svc, { ...opt(), who: set.who }, mode === 'min', clockFor(svc, abs).st);
+  const ids = sp ? sp.ids : Service.pages(abs, svc, opt());
   let i = !at ? 0 : ids[n] && ids[n].id === at ? n : ids.findIndex(x => x.id === at);
   i = Math.max(0, i);
-  ctx = { kind: 'svc', svc, abs, on: svc, ids, i, to: at && ids[i].id === at ? { i, y: y || 0 } : null };
-  go({ name: 'read' });
+  ctx = { kind: 'svc', svc, abs, on: svc, ids, sp, mode, own, i, to: at && ids[i].id === at ? { i, y: y || 0 } : null };
+  go({ name: 'read' }, replace);
 }
 function openPage(id, abs, on, nus) {
   const now = clock();
@@ -317,6 +322,7 @@ function titleOf(b, id) {
 }
 // The part of the service a page belongs to. The repetition, a Kedushah or a Kaddish goes with whatever it follows.
 function partOf(me, i) {
+  if (me.sp) return me.ids[i].b;
   const id = me.ids[i].id, seq = me.ids;
   if (me.svc === 'neilah' && (id === 'ashrei' || id === 'mi-shab1')) return 'open';
   if (me.svc === 'shacharit' && id !== 'shabpsalms' && i < seq.findIndex(x => x.id === 'baruch')) return 'prep';
@@ -339,27 +345,28 @@ async function drawReader() {
   if (route.name !== 'read' || ctx !== me) return;
   me.out = [];
   me.pose = '';
-  const gaps = svc && set.guide && set.minyan === 'alone' ? leftOut(me) : {};
-  const name = svc ? serviceTitle(me.svc, me.abs) : ps ? 'Psalms' : 'Library';
+  const gaps = svc && !me.sp && set.guide && set.minyan === 'alone' ? leftOut(me) : {};
+  const name = svc ? me.sp ? Service.ALL[me.svc][0] : serviceTitle(me.svc, me.abs) : ps ? 'Psalms' : 'Library';
   const section = (i, tag) => {
-    const cur = me.ids[i], id = cur.id, [t, h] = titleOf(b, id), o = { i, id, t, h, subs: [], part: svc ? partOf(me, i) : '' };
+    const cur = me.ids[i], id = cur.id, [t0, h] = titleOf(b, id), t = cur.t || t0, o = { i, id, t, h, num: cur.num, subs: [], part: svc ? partOf(me, i) : '' };
     me.out.push(o);
     const body = ps ? (set.notes ? `<p class="note">${PSALM_NOTES[i]}</p>` : '') + psalmBody(b[i]) : pageBody(b, b.pages[id], cur, me, o, svc ? 'h4' : 'h2');
-    return `<section class="sec" id="s${i}" data-id="${id}"><header class="title"><${tag}>${t}</${tag}><p lang="he">${h}</p><div class="rule"></div>${ps ? '' : chips(b.pages[id], id, nus)}</header>${body}</section>${skipLine(gaps[i], b, o.gone)}`;
+    return `<section class="sec" id="s${i}" data-id="${id}"><header class="title"><${tag}>${t}</${tag}><p lang="he">${h}</p><div class="rule"></div>${ps ? '' : chips(b.pages[id], id, nus, me)}</header>${body}</section>${skipLine(gaps[i], b, o.gone)}`;
   };
   let body = '';
   if (svc) {
     const seen = new Set(), day = Cal.day(me.abs, set.isr);
     const intro = me.svc === 'maariv' && day.yk ? 'kolnidrei' : me.svc === 'maariv' && day.shab ? 'kabshab' : me.svc === 'shacharit' && day.shab ? 'shabshacharit' : me.svc;
     const other = clock().days[me.svc] !== me.abs;
-    body = `<header class="intro">${Arch.small(me.svc, Cal.fromAbs(me.abs).d)}<h1>${name}</h1><p lang="he">${Translit.display(Service.ALL[me.svc][1], set.nekudot)}</p>${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}${set.notes ? `<p class="note">${INTRO[intro]}</p>` : ''}</header>${skipLine(gaps[-1], b)}`;
+    body = me.sp ? speedIntro(me, b, other) : `<header class="intro">${Arch.small(me.svc, Cal.fromAbs(me.abs).d)}<h1>${name}</h1><p lang="he">${Translit.display(Service.ALL[me.svc][1], set.nekudot)}</p>${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}${set.notes ? `<p class="note">${INTRO[intro]}</p>` : ''}${me.own ? '<div class="modes"><button data-mode="speed">Back to Speed Mode</button></div>' : ''}</header>${skipLine(gaps[-1], b)}`;
     for (let i = 0; i < me.ids.length;) {
       const p = partOf(me, i), P = PARTS[p];
       let inner = '', first = i;
       while (i < me.ids.length && partOf(me, i) === p) inner += section(i++, 'h3');
-      body += `<div class="part c-${P.c}" data-first="${first}"><header class="band"><h2>${P.t}</h2><p lang="he">${Translit.display(P.h + (isWeekAmidah(me.ids[first].id) ? ' · שְׁמוֹנֶה עֶשְׂרֵה' : ''), set.nekudot)}</p>${set.notes && !seen.has(p) ? `<p class="note">${P.n}</p>` : ''}</header><div class="page">${inner}</div></div>`;
+      body += `<div class="part c-${P.c}" data-first="${first}"><header class="band">${me.sp && me.ids[first].num ? `<span class="num" aria-label="Section ${me.ids[first].num} of ${me.sp.total}">${me.ids[first].num}</span>` : ''}<h2>${P.t}</h2><p lang="he">${Translit.display(P.h + (isWeekAmidah(me.ids[first].id) ? ' · שְׁמוֹנֶה עֶשְׂרֵה' : ''), set.nekudot)}</p>${set.notes && !seen.has(p) ? `<p class="note">${P.n}</p>` : ''}</header><div class="page">${inner}</div></div>`;
       seen.add(p);
     }
+    if (me.sp) body += speedOutro(me, b);
   } else body = `<div class="part"><div class="page">${section(me.i, 'h1')}</div></div>`;
   const has = ps || svc || me.out[0].subs.length > 1;
   const nb = (j, cls, word, icon) => me.ids[j] ? `<button class="${cls}" data-step="${j}">${cls === 'prev' ? ic(icon) : ''}<span><small>${word}</small><b>${titleOf(b, me.ids[j].id)[0]}</b></span>${cls === 'next' ? ic(icon) : ''}</button>` : `<button class="none" tabindex="-1" aria-hidden="true"></button>`;
@@ -415,14 +422,15 @@ function where() {
   me.at = at;
   me.i = i;
   const o = me.kind === 'svc' ? me.out[i] : me.out[0];
-  title.textContent = before ? '' : o.t;
-  view.querySelector('.now').textContent = before ? '' : o.t;
+  const label = before ? '' : (o.num ? `${o.num} of ${me.sp.total} · ` : '') + o.t;
+  title.textContent = label;
+  view.querySelector('.now').textContent = label;
   view.querySelector('[data-bookmark]').setAttribute('aria-pressed', S.marks.some(m => m.id === o.id && (me.kind === 'ps' || m.nus === (me.nus || set.nusach))));
 }
 function savePos() {
   const me = ctx;
   if (!me || me.kind !== 'svc' || !me.tops || clock().days[me.svc] !== me.abs) return;
-  S.last = { kind: 'svc', svc: me.svc, abs: me.abs, id: me.ids[me.i].id, i: me.i, t: me.out[me.i].t, y: Math.max(0, Math.round(view.scrollTop + barHeight() - me.tops[me.i])), at: Date.now() };
+  S.last = { kind: 'svc', svc: me.svc, abs: me.abs, id: me.ids[me.i].id, i: me.i, t: me.out[me.i].t, ...(me.own ? { own: me.own } : {}), y: Math.max(0, Math.round(view.scrollTop + barHeight() - me.tops[me.i])), at: Date.now() };
   savePlace();
 }
 function toggleFocus() {
@@ -465,10 +473,11 @@ function pageBody(b, p, cur, me, o_, tag) {
   }
   const cues = rule ? (POSES[nus][cur.id] || []).filter(c => Cal.test(c.c, o)) : [];
   const cue = c => { cues.splice(cues.indexOf(c), 1); if (c.to !== 'b') me.pose = c.to; return poseLine(c.to, c.say); };
-  if (rule) out.push(howTo(cur.id, nus));
+  if (rule || me.sp) out.push(howTo(cur.id, nus, me));
   if (cur.id === 'newmonth') out.push(monthBody(me));
   if (/^(torah|torahshab|torahmi|haftarah|megillah)$/.test(cur.id)) out.push(readingBody(me, cur.id));
-  const items = p.i.filter(i => Cal.test(i.c, o));
+  let items = p.i.filter(i => Cal.test(i.c, o));
+  if (cur.drop) { let off = !!cur.lead; items = items.filter(i => { if (i.hd) off = cur.drop.includes(i.hd); return !off; }); }
   if (ten) p.i.forEach(i => { if (i.hd && !Cal.test(i.c, o) && Cal.test(i.c, ten) && !gone.includes(i.hd)) gone.push(i.hd); });
   for (let n = 0; n < items.length; n++) {
     const i = items[n];
@@ -478,7 +487,7 @@ function pageBody(b, p, cur, me, o_, tag) {
       if (!nx || nx.hd) continue; // nothing to say under this heading today
       const note = SUBS[`${cur.id}|${i.hd}`] || SUBS[i.hd];
       out.push(`<div class="sub" id="s${o_.i}-${o_.subs.length}"><${tag}>${esc(i.hd)}</${tag}>${i.hh ? `<p lang="he">${esc(i.hh)}</p>` : ''}</div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
-      o_.subs.push(i.hd);
+      o_.subs.push([i.hd, i.hh]);
       const c = cues.find(c => c.h === i.hd);
       if (c) out.push(cue(c));
       else if (rule && nus === 'ash' && /Kaddish/.test(i.hd) && me.pose !== 's') { me.pose = 's'; out.push(poseLine('s', 'Stand')); }
@@ -515,8 +524,11 @@ function pageBody(b, p, cur, me, o_, tag) {
 /* Beginner guidance: small labels under the title, and the details behind a tap */
 const NEED = { all: 'Say it alone too', ten: 'Needs ten', cut: 'Shorter when alone', opt: 'Custom' };
 const ruleOf = (id, nus) => { const r = RULES[id]; return r && nus === 'em' && r.em ? { ...r, ...r.em } : r; };
-function chips(p, id, nus) {
-  const r = ruleOf(id, nus), one = t => `<span class="chip">${t}</span>`;
+const levelOf = (me, id) => (me.sp ? Speed.info(id, { ...me.sp.day, nusach: set.nusach, who: set.who }) : null);
+const levels = L => L.k.map(k => `<span class="chip lv-${k}">${Speed.LEVEL[k]}</span>`).join('');
+function chips(p, id, nus, me) {
+  const L = levelOf(me, id), r = ruleOf(id, nus), one = t => `<span class="chip">${t}</span>`;
+  if (L) return `<div class="tags">${levels(L)}${set.guide && r && r.p ? one(r.p) : ''}</div>`;
   if (!set.guide || !r) return p.o ? one('Optional') : '';
   return `<div class="tags">${`<span class="chip need-${r.n}">${p.o ? 'Optional' : NEED[r.n]}</span>`}${r.p ? one(r.p) : ''}${r.v ? one(r.v) : ''}</div>`;
 }
@@ -530,12 +542,51 @@ const SRC = s => {
   if (k.includes('EM')) out.push('the instructions in the Edot HaMizrach text');
   return out.join('; ');
 };
-function howTo(id, nus) {
-  const r = ruleOf(id, nus);
+const whyHtml = L => (L ? `<p>${L.t}</p>${L.s ? `<p class="src">${srcLong(L.s)}</p>` : ''}` : '');
+const srcLong = s => `Sources: ${s.replace(/\bSA\b/, 'Shulchan Arukh, Orach Chayim').replace(/\bMB\b/, 'Mishnah Berurah').replace(/\bBH\b/, 'Biur Halacha').replace(/\bKH\b/, 'Kaf HaChaim').replace(/\bPW\b/, 'Peninei Halakhah, Women’s Prayer').replace(/\b(SA|MB|KH|PW) /g, '')}.`;
+function howTo(id, nus, me) {
+  const r = ruleOf(id, nus), L = levelOf(me, id);
+  if (L) return `<details class="how"><summary>${set.guide && r ? 'Why, and how to say it' : 'Why it is here'}${ic(I.down)}</summary><div>${whyHtml(L)}${set.guide && r ? `${r.d ? `<ul>${r.d.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p><b>Without ten.</b> ${r.a}</p>` : ''}</div></details>`;
+  if (!r) return '';
   return `<details class="how"><summary>How to say it${ic(I.down)}</summary><div>${r.d ? `<ul>${r.d.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p><b>Without ten.</b> ${r.a}</p><p class="src">${r.s ? `Checked in ${SRC(r.s)}.` : 'No source was checked for this one. Follow your community.'}</p></div></details>`;
 }
 const skipBox = L => `<details class="skip"><summary>Left out when alone: ${L.map(esc).join(', ')}</summary><p>${L.length > 1 ? 'These need' : 'This needs'} ten people. You are not missing a duty: go straight on. To see ${L.length > 1 ? 'them' : 'it'}, choose “With a minyan” in Settings.</p></details>`;
 const skipLine = (ids, b, more) => { const L = [...(more || []), ...(ids || []).map(id => b.pages[id].t)].filter((t, i, a) => a.indexOf(t) === i); return L.length ? skipBox(L) : ''; };
+/* Speed Mode: the page that opens the service, and the lists that close it */
+function speedIntro(me, b, other) {
+  const sp = me.sp, min = me.mode === 'min', T = clockFor(me.svc, me.abs), o = { who: set.who, nusach: set.nusach }, note = Speed.notice(me.svc, T, hhmm, o);
+  const count = min ? `${sp.total} section${sp.total === 1 ? '' : 's'}, in this order` : `${sp.base} essential section${sp.base === 1 ? '' : 's'}${sp.extra ? `, and ${sp.extra} for today` : ''}`;
+  const runs = me.ids.map((x, i) => ({ ...x, i })).filter((x, k) => !k || me.ids[k - 1].b !== x.b);
+  const plan = runs.map((x, k) => {
+    const P = PARTS[x.b], to = runs[k + 1] ? runs[k + 1].i : me.ids.length, names = me.ids.slice(x.i, to).map(q => q.t || titleOf(b, q.id)[0]).filter((q, j, a) => a.indexOf(q) === j);
+    return `<button class="c-${P.c}" data-goto="${x.i}"><i class="num">${x.num || ''}</i><span><b>${P.t}</b><small>${names.join(', ')}</small></span></button>`;
+  }).join('');
+  const today = T.st && set.cal === 'auto', L = today ? Speed.limits(me.svc, T, hhmm, me.ids) : [];
+  return `<header class="intro speed"><p class="mode">${ic(I.bolt)}${min ? 'Emergency Minimum' : 'Speed Mode'}</p><h1>${Service.ALL[me.svc][0]}</h1><p lang="he">${Translit.display(Service.ALL[me.svc][1], set.nekudot)}</p><p class="count">${count}</p>${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}
+    ${note ? `<div class="alert ${note[0]}" role="note"><p>${note[1]}</p><p class="src">${srcLong(note[2])}</p>${/^(soon|gra)$/.test(T.st) && me.svc !== 'mincha' ? `<button class="btn" data-goto="${me.ids.findIndex(x => x.id === 'shema')}">Say the Shema now</button>` : ''}</div>` : ''}
+    ${min ? `<div class="alert mid"><p>This is less than a service. It is for real need, not for every day. ${me.svc === 'shacharit' ? 'The sources let a person shorten Pesukei DeZimra in order to pray the Amidah with a minyan. When only time is short, opinions differ, so ask a rabbi.' : 'If you have a few minutes more, use Speed Mode.'}</p></div>` : ''}
+    <div class="plan" aria-label="Sections">${plan}</div>
+    ${L.length ? `<dl class="limits">${L.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="est">Estimated from your time zone, and it can be off by many minutes. ${me.svc === 'shacharit' ? 'The two times are the Magen Avraham’s and the Vilna Gaon’s. ' : ''}Use a local calendar for exact times.</p>` : ''}
+    <div class="modes">${min ? '<button data-mode="speed">Speed Mode</button>' : '<button data-mode="min">Emergency Minimum</button>'}<button data-mode="full">Full Siddur</button></div></header>`;
+}
+function speedOutro(me, b) {
+  const sp = me.sp, parts = sp.parts.filter(t => partShown(me, b, t)), min = me.mode === 'min', ten = set.minyan !== 'alone', nm = id => b.pages[id].t;
+  const link = (id, small) => row(`data-page="${id}" data-abs="${me.abs}" data-on="${/^musaf/.test(id) ? 'musaf' : me.svc}"`, nm(id), small || '', b.pages[id].h);
+  const fold = (t, body, open) => `<details class="fold" ${open ? 'open' : ''}><summary><span>${t}</span>${ic(I.down)}</summary>${body}</details>`;
+  const out = [];
+  if (sp.later.length) out.push(fold('Still due, once you have time', `<p class="note">These are not optional. They are left for later only because they can still be done then.</p><div class="list">${sp.later.map(id => { const L = levelOf(me, id); return link(id, L ? L.t : ''); }).join('')}</div>`, true));
+  const talk = sp.gone.filter(id => /^(ash-mi|uva|aleinu|tachanun|tachanun-mi|offer-mi|einkel)$/.test(id)).map(nm);
+  if (ten) out.push(fold('Praying with the congregation', `<ul class="plainlist"><li>The congregation will also say prayers that are not shown here${talk.length ? `, such as ${talk.slice(0, 3).join(', ')}` : ''}. Stay, listen, and answer every Kaddish.</li><li>When everyone says Ashrei or Aleinu, say it with them. If they reach the first line of the Shema and you are not between Baruch She’amar and the Amidah, say that line with them too.</li><li>Try to say the Amidah at the same time as everyone. That is the main reason the sources allow Pesukei DeZimra to be shortened.</li><li>Leave time to answer Kedushah. If you are still in your own Amidah, stop and listen in silence.</li></ul><p class="src">${srcLong('SA 52:1, 65:2, 104:7, 109:1; MB 52:3, 65:9')}</p>`, true));
+  else if (sp.alone.length) out.push(fold(`Left out because you are alone (${sp.alone.length})`, `<p class="note">These need ten. You are not missing a duty.</p><dl class="plainlist">${sp.alone.map(id => `<dt>${nm(id)}</dt><dd>${ruleOf(id, set.nusach).a}</dd>`).join('')}</dl>`));
+  if (sp.gone.length || parts.length) out.push(fold(`${min ? 'What you are leaving out' : 'Left for the Full Siddur'} (${sp.gone.length + parts.length})`, `${min ? '' : `<p class="note"><span class="chip lv-cust">${Speed.LEVEL.cust}</span></p>`}<p class="note">${min ? 'Most of these are customary, and still important. An essential prayer is here only if its time has passed or it does not apply to you.' : 'Traditional prayers that belong to the service. Tap one to say it.'}${parts.length ? ` Also left out: ${parts.join(', ')}.` : ''}</p>${set.who === 'woman' && sp.gone.includes('tallit') ? '<p class="note">Tallit and tefillin are listed here because women are exempt from them (Shulchan Arukh, Orach Chayim 17:2, 38:3).</p>' : ''}<div class="list">${sp.gone.map(id => link(id, min ? Speed.LEVEL[/^(baruch|ashrei|nishmat|yishtabach)$/.test(id) ? 'short' : Service.TEN.has(id) ? 'min' : id === 'tallit' ? 'cust' : /^(yotzer|yotzershab|ahavah|geulah|shema|amida-\w+)$/.test(id) ? (set.who === 'woman' ? 'cust' : 'ess') : 'cust'] : '')).join('')}</div>`, min));
+  out.push(`<p class="est">No rabbi has reviewed this. <button class="link" data-shelf="g:speed">How Speed Mode chooses, and its sources</button></p>`);
+  return `<div class="outro">${out.join('')}</div>`;
+}
+// A left-out passage is named only on days when the full service has it
+function partShown(me, b, t) {
+  const o = Cal.flags(me.abs, me.svc, opt());
+  return t === 'Yehi Chevod' || ['baruch', 'yishtabach'].some(id => b.pages[id].i.some(i => i.hd === t && Cal.test(i.c, o)));
+}
 // Pages a minyan would say, by the page they come after
 function leftOut(me) {
   const all = Service.pages(me.abs, me.svc, { ...opt(), minyan: 'with' }), m = {};
@@ -607,19 +658,24 @@ function step(j) {
   view.focus({ preventScroll: true });
 }
 /* The little menu at the top right: every part in its color */
+// The Hebrew name, then the English in parentheses. A blessing keeps its number in front.
+function bothNames(t, h) {
+  const [, n, en] = t.match(/^(\d+\. )?(.*)$/);
+  return h ? `${n || ''}<bdi class="hn" lang="he">${esc(h)}</bdi> <span>(${esc(en)})</span>` : esc(t);
+}
 function contents() {
   const me = ctx, svc = me.kind === 'svc';
   let body;
   if (me.kind === 'ps') body = `<div class="grid">${me.ids.map((x, i) => `<button data-step="${i}" ${i === me.i ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>`;
-  else if (!svc) body = me.out[0].subs.map((s, k) => `<button class="ls" data-jump="${me.out[0].i}" data-sub="${k}">${esc(s)}</button>`).join('');
+  else if (!svc) body = me.out[0].subs.map((s, k) => `<button class="ls" data-jump="${me.out[0].i}" data-sub="${k}">${bothNames(...s)}</button>`).join('');
   else {
     const runs = [];
     me.out.forEach(o => { const l = runs[runs.length - 1]; l && l.part === o.part ? l.list.push(o) : runs.push({ part: o.part, list: [o] }); });
     body = runs.map(({ part, list }, r) => {
       const P = PARTS[part], here = list.some(o => o.i === me.i), am = list.some(o => isWeekAmidah(o.id));
       const more = list.length > 1 || list[0].subs.length > 1;
-      return `<div class="lp c-${P.c}"><div class="lh"><button data-jump="${list[0].i}" ${here ? 'aria-current="true"' : ''}><i class="dot"></i><span><b>${P.t}</b>${am ? `<small>${AMIDAH_NAME}</small>` : !more && list[0].t !== P.t ? `<small>${list[0].t}</small>` : ''}</span></button>${more ? `<button class="icon" data-open="${r}" aria-expanded="false" aria-controls="lg${r}" aria-label="Show what is in ${P.t}">${ic(I.down)}</button>` : ''}</div>
-        <div class="lb" id="lg${r}" hidden>${list.map(o => `<button class="ls" data-jump="${o.i}" ${o.i === me.i ? 'aria-current="true"' : ''}>${o.t}</button>${o.subs.length > 1 ? `<div class="chips">${o.subs.map((s, k) => `<button data-jump="${o.i}" data-sub="${k}">${esc(s)}</button>`).join('')}</div>` : ''}`).join('')}</div></div>`;
+      return `<div class="lp c-${P.c}"><div class="lh"><button data-jump="${list[0].i}" ${here ? 'aria-current="true"' : ''}><i class="dot"></i><span><b>${P.t}</b>${am ? `<small>${AMIDAH_NAME}</small>` : !more && list[0].t !== P.t ? `<small>${bothNames(list[0].t, list[0].h)}</small>` : ''}</span></button>${more ? `<button class="icon" data-open="${r}" aria-expanded="false" aria-controls="lg${r}" aria-label="Show what is in ${P.t}">${ic(I.down)}</button>` : ''}</div>
+        <div class="lb" id="lg${r}" hidden>${list.map(o => `<button class="ls" data-jump="${o.i}" ${o.i === me.i ? 'aria-current="true"' : ''}>${bothNames(o.t, o.h)}</button>${o.subs.length > 1 ? `<div class="chips">${o.subs.map((s, k) => `<button data-jump="${o.i}" data-sub="${k}">${bothNames(...s)}</button>`).join('')}</div>` : ''}`).join('')}</div></div>`;
     }).join('');
   }
   sheet.innerHTML = `<div class="sheet-head"><h2 id="sheet-title">${me.kind === 'ps' ? 'Go to a psalm' : 'Jump to'}</h2><button class="icon" data-close aria-label="Close">${ic(I.close)}</button></div><div class="sheet-body">${body}</div>`;
@@ -681,6 +737,9 @@ function drawSettings() {
   <section class="group"><h2>Prayer</h2><div class="list">
     <div class="set"><b>Nusach</b>${seg('nusach', [['ash', 'Ashkenaz'], ['em', 'Sephardi / Edot HaMizrach']])}<small>Each has its own words and its own order.</small></div>
     <div class="set"><b>How you are praying</b>${seg('minyan', [['alone', 'Alone'], ['with', 'With a minyan'], ['follow', 'Following a minyan']])}<small>${MIN[set.minyan]}</small></div></div></section>
+  <section class="group"><h2>Length</h2><div class="list">
+    <div class="set"><b>Which siddur</b>${seg('mode', [['full', 'Full Siddur'], ['speed', 'Speed Mode']])}<small>${set.mode === 'speed' ? 'Shows only the essential parts of each service, and everything today’s date adds. Customary prayers are listed at the end.' : 'Every prayer of the service.'} The full text is never changed. <button class="link" data-shelf="g:speed">How Speed Mode chooses</button></small></div>
+    ${set.mode === 'speed' ? `${sw('emerg', 'Emergency Minimum', 'For when there is almost no time. It shows the obligations that cannot wait, in the order the hour calls for')}<div class="set"><b>Show obligations for</b>${seg('who', [['any', 'Everyone'], ['man', 'Men'], ['woman', 'Women']])}<small>Jewish law differs here on tefillin, the Shema, Musaf and Maariv. Everyone shows it all, with notes.</small></div>` : ''}</div></section>
   <section class="group"><h2>Text</h2><div class="list">
     ${sw('interlinear', 'Interlinear', 'The meaning sits under each Hebrew phrase')}${sw('english', 'English', 'Translation')}${sw('translit', 'Transliteration', 'Hebrew in English letters, modern pronunciation')}${sw('nekudot', 'Nekudot', 'Hebrew vowel marks')}${sw('notes', 'Explanations', 'What each prayer is about')}${sw('guide', 'Beginner guidance', 'When to stand, sit and bow, what to answer and what needs ten')}
     <div class="set"><b id="sz">Text size</b><div class="sizer"><span class="serif" style="font-size:18px" aria-hidden="true">א</span><input type="range" min="0.8" max="1.6" step="0.1" value="${set.size}" data-size aria-labelledby="sz"><span class="serif" style="font-size:32px" aria-hidden="true">א</span></div></div>
@@ -731,7 +790,7 @@ view.addEventListener('click', e => {
   else if (d.svc) openService(d.svc, d.abs ? +d.abs : clock().days[d.svc]);
   else if ('continue' in d) {
     const now = clock(), l = lastInfo(now);
-    if (l) openService(l.svc, l.abs, l.id, l.i, l.y);
+    if (l) openService(l.svc, l.abs, l.id, l.i, l.y, l.own);
     else openService(now.cur, now.days[now.cur]);
   } else if (d.shelf) go({ name: 'shelf', id: d.shelf });
   else if (d.page) openPage(d.page, +d.abs || 0, d.on);
@@ -740,7 +799,9 @@ view.addEventListener('click', e => {
     const m = S.marks.find(q => markId(q) === d.mark);
     if (m) m.id.startsWith('ps:') ? openPsalm(+m.id.slice(3)) : openPage(m.id, 0, '', m.nus);
   } else if (d.step) step(+d.step);
+  else if (d.mode) openService(ctx.svc, ctx.abs, '', 0, 0, d.mode === modeNow() ? '' : d.mode, true);
   else if ('done' in d) { focus = false; trail = []; go({ name: ctx.kind === 'svc' ? 'today' : 'library' }); }
+  else if (d.goto) jump(+d.goto);
   else if ('contents' in d) contents();
   else if ('bookmark' in d) bookmark(b);
   else if ('focus' in d) toggleFocus();
