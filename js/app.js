@@ -18,6 +18,7 @@ const I = {
   moon: '<path d="M19 14.500A7.500 7.500 0 1 1 10 5a6 6 0 0 0 9 9.500z"/>',
   down: '<path d="M6 9.500l6 6 6-6"/>',
   jump: '<g stroke="none"><circle cx="5" cy="6.500" r="2" fill="var(--gold)"/><circle cx="5" cy="12" r="2" fill="var(--blue)"/><circle cx="5" cy="17.500" r="2" fill="var(--plum)"/></g><path d="M10.500 6.500H20M10.500 12H20M10.500 17.500H17"/>',
+  stand: '<circle cx="12" cy="4.500" r="2"/><path d="M12 8v7M8.500 11h7M12 15l-2.500 6M12 15l2.500 6"/>', sit: '<circle cx="9" cy="4.500" r="2"/><path d="M9 8v6.500h6V21M9 10.500h4.500M5.500 9v9H9"/>', bow: '<circle cx="5.500" cy="9.500" r="2"/><path d="M8.500 9.500C12 7.500 15 9 15.500 12L16 21M10.500 9.500v5"/>',
   learn: '<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.500a2.500 2.500 0 1 1 3.700 2.200c-.9.5-1.300 1-1.300 2M12 16.600v.1"/>',
   people: '<circle cx="9" cy="8.500" r="3"/><path d="M3.500 19c.3-4 2.500-6 5.500-6s5.200 2 5.500 6M15 5.800a3 3 0 0 1 0 5.400M17 13.500c2.200.7 3.400 2.500 3.500 5.500"/>'
 };
@@ -337,13 +338,14 @@ async function drawReader() {
   try { b = await book(ps ? 'psalms' : nus); } catch { if (route.name === 'read' && ctx === me) view.innerHTML = `<div class="wrap">${head('Siddur', '', 1)}${fail()}</div>`; return; }
   if (route.name !== 'read' || ctx !== me) return;
   me.out = [];
+  me.pose = '';
   const gaps = svc && set.guide && set.minyan === 'alone' ? leftOut(me) : {};
   const name = svc ? serviceTitle(me.svc, me.abs) : ps ? 'Psalms' : 'Library';
   const section = (i, tag) => {
     const cur = me.ids[i], id = cur.id, [t, h] = titleOf(b, id), o = { i, id, t, h, subs: [], part: svc ? partOf(me, i) : '' };
     me.out.push(o);
     const body = ps ? (set.notes ? `<p class="note">${PSALM_NOTES[i]}</p>` : '') + psalmBody(b[i]) : pageBody(b, b.pages[id], cur, me, o, svc ? 'h4' : 'h2');
-    return `<section class="sec" id="s${i}"><header class="title"><${tag}>${t}</${tag}><p lang="he">${h}</p><div class="rule"></div>${ps ? '' : chips(b.pages[id], id)}</header>${body}</section>${skipLine(gaps[i], b, o.gone)}`;
+    return `<section class="sec" id="s${i}" data-id="${id}"><header class="title"><${tag}>${t}</${tag}><p lang="he">${h}</p><div class="rule"></div>${ps ? '' : chips(b.pages[id], id, nus)}</header>${body}</section>${skipLine(gaps[i], b, o.gone)}`;
   };
   let body = '';
   if (svc) {
@@ -363,7 +365,7 @@ async function drawReader() {
   const nb = (j, cls, word, icon) => me.ids[j] ? `<button class="${cls}" data-step="${j}">${cls === 'prev' ? ic(icon) : ''}<span><small>${word}</small><b>${titleOf(b, me.ids[j].id)[0]}</b></span>${cls === 'next' ? ic(icon) : ''}</button>` : `<button class="none" tabindex="-1" aria-hidden="true"></button>`;
   const end = `<button class="next" data-done><span><small>${svc ? 'Finished' : 'Done'}</small><b>${svc ? 'Back to Today' : 'Back to Library'}</b></span>${ic(I.right)}</button>`;
   view.innerHTML = `<div class="reader ${set.nekudot ? '' : 'nonik'} ${set.minyan === 'follow' ? 'follow' : ''}" style="--size:${set.size}">
-    <div class="unfocus"><button class="icon" data-focus aria-label="Leave focus mode">${ic(I.close)}</button></div>
+    <div class="unfocus"><button class="icon" data-focus aria-label="Leave focus mode">${ic(I.close)}</button><span class="now"></span>${has ? `<button class="icon jump" data-contents aria-label="Jump to a part" aria-haspopup="dialog">${ic(I.jump)}</button>` : '<span></span>'}</div>
     <header class="bar"><div class="in"><span><button class="icon" data-back aria-label="Back">${ic(I.left)}</button><button class="icon" data-focus aria-label="Focus mode">${ic(I.focus)}</button></span>
       <div class="where"><b>${esc(name)}</b><span></span></div>
       <span><button class="icon" data-bookmark aria-label="Bookmark this prayer" aria-pressed="false">${ic(I.mark)}</button>${has ? `<button class="icon jump" data-contents aria-label="Jump to a part" aria-haspopup="dialog">${ic(I.jump)}</button>` : ''}</span></div>
@@ -414,6 +416,7 @@ function where() {
   me.i = i;
   const o = me.kind === 'svc' ? me.out[i] : me.out[0];
   title.textContent = before ? '' : o.t;
+  view.querySelector('.now').textContent = before ? '' : o.t;
   view.querySelector('[data-bookmark]').setAttribute('aria-pressed', S.marks.some(m => m.id === o.id && (me.kind === 'ps' || m.nus === (me.nus || set.nusach))));
 }
 function savePos() {
@@ -453,7 +456,16 @@ function pageBody(b, p, cur, me, o_, tag) {
   const out = [], gone = [], ten = set.guide && set.minyan === 'alone' ? { ...o, min: true, alone: false } : null;
   if (set.minyan === 'follow' && me.kind === 'svc' && FOLLOW[cur.id]) out.push(`<div class="cue">${ic(I.people)}<p>${FOLLOW[cur.id]}</p></div>`);
   if (set.notes && NOTES[cur.id]) out.push(`<p class="note">${NOTES[cur.id]}</p>`);
-  if (set.guide && RULES[cur.id]) out.push(howTo(cur.id));
+  const nus = me.nus || set.nusach, rule = set.guide && ruleOf(cur.id, nus);
+  // The label under the title says how to begin. In focus mode the labels are hidden, so a change shows as a line of its own.
+  if (rule) {
+    const st = poseOf(rule.p);
+    if (st && st !== me.pose && (st !== 'e' || me.pose === 's')) out.push(poseLine(st, st === 'e' ? 'You may sit' : rule.p, ' start'));
+    if (st) me.pose = st;
+  }
+  const cues = rule ? (POSES[nus][cur.id] || []).filter(c => Cal.test(c.c, o)) : [];
+  const cue = c => { cues.splice(cues.indexOf(c), 1); if (c.to !== 'b') me.pose = c.to; return poseLine(c.to, c.say); };
+  if (rule) out.push(howTo(cur.id, nus));
   if (cur.id === 'newmonth') out.push(monthBody(me));
   if (/^(torah|torahshab|torahmi|haftarah|megillah)$/.test(cur.id)) out.push(readingBody(me, cur.id));
   const items = p.i.filter(i => Cal.test(i.c, o));
@@ -467,14 +479,34 @@ function pageBody(b, p, cur, me, o_, tag) {
       const note = SUBS[`${cur.id}|${i.hd}`] || SUBS[i.hd];
       out.push(`<div class="sub" id="s${o_.i}-${o_.subs.length}"><${tag}>${esc(i.hd)}</${tag}>${i.hh ? `<p lang="he">${esc(i.hh)}</p>` : ''}</div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
       o_.subs.push(i.hd);
-    } else if (i.r) { if (set.notes) out.push(`<p class="rub">${esc(i.r)}</p>`); }
+      const c = cues.find(c => c.h === i.hd);
+      if (c) out.push(cue(c));
+      else if (rule && nus === 'ash' && /Kaddish/.test(i.hd) && me.pose !== 's') { me.pose = 's'; out.push(poseLine('s', 'Stand')); }
+    } else if (i.r) {
+      const c = cues.find(c => c.r && i.r.startsWith(c.r));
+      if (c) out.push(cue(c));
+      if (set.notes && !(rule && POSE_SAID.test(i.r))) out.push(`<p class="rub">${esc(i.r)}</p>`); }
     else if (i.omer) out.push(omerBody(b, me));
     else {
       // In the zimun the words for ten are always there, in brackets
       const zimun = cur.id === 'bentch' && i.s;
       const ps = i.p.filter(x => (zimun && x[2] === 'min') || Cal.test(x[2], o)).map(x => zimun && x[2] === 'min' ? [`(${x[0]})`, `(${x[1]})`] : x);
       if (!ps.length) continue;
-      out.push(i.s ? `<div class="para spoken ${i.s}"><span class="who">${WHO[i.s]}</span>${lines(ps)}</div>` : `<div class="para">${lines(ps)}</div>`);
+      const para = ps => { if (ps.length) out.push(i.s ? `<div class="para spoken ${i.s}"><span class="who">${WHO[i.s]}</span>${lines(ps)}</div>` : `<div class="para">${lines(ps)}</div>`); };
+      // A cue inside a paragraph goes right before the line it is about
+      let from = 0;
+      if (cues.length) {
+        const at = []; let all = '';
+        ps.forEach(x => { at.push(all.length); all += x[0].replace(/[^א-ת]/g, ''); });
+        const pos = c => (c.m ? all.search(new RegExp(c.m)) : -1);
+        for (const c of cues.filter(c => pos(c) >= 0).sort((a, b) => pos(a) - pos(b))) {
+          const k = at.findLastIndex(q => q <= pos(c));
+          para(ps.slice(from, k));
+          out.push(cue(c));
+          from = k;
+        }
+      }
+      para(ps.slice(from));
     }
   }
   o_.gone = gone;
@@ -482,21 +514,24 @@ function pageBody(b, p, cur, me, o_, tag) {
 }
 /* Beginner guidance: small labels under the title, and the details behind a tap */
 const NEED = { all: 'Say it alone too', ten: 'Needs ten', cut: 'Shorter when alone', opt: 'Custom' };
-function chips(p, id) {
-  const r = RULES[id], one = t => `<span class="chip">${t}</span>`;
+const ruleOf = (id, nus) => { const r = RULES[id]; return r && nus === 'em' && r.em ? { ...r, ...r.em } : r; };
+function chips(p, id, nus) {
+  const r = ruleOf(id, nus), one = t => `<span class="chip">${t}</span>`;
   if (!set.guide || !r) return p.o ? one('Optional') : '';
   return `<div class="tags">${`<span class="chip need-${r.n}">${p.o ? 'Optional' : NEED[r.n]}</span>`}${r.p ? one(r.p) : ''}${r.v ? one(r.v) : ''}</div>`;
 }
+const poseLine = (to, say, cls = '') => `<p class="pose p-${to}${cls}">${ic(I[{ s: 'stand', t: 'sit', b: 'bow', e: 'sit' }[to]])}<span>${say}</span></p>`;
 const SRC = s => {
   const k = s.split(' '), sa = k.filter(x => x.includes(':')), out = [];
   if (sa.length) out.push(`Shulchan Arukh, Orach Chayim ${sa.join(', ')}`);
   k.forEach((x, i) => { if (x === 'K') out.push(`Kitzur Shulchan Arukh ${k[i + 1]}`); });
   if (k.includes('Koren')) out.push('the instructions in the Koren siddur');
+  if (k.includes('Print')) out.push('the instructions printed in the siddurim this app uses');
   if (k.includes('EM')) out.push('the instructions in the Edot HaMizrach text');
   return out.join('; ');
 };
-function howTo(id) {
-  const r = RULES[id];
+function howTo(id, nus) {
+  const r = ruleOf(id, nus);
   return `<details class="how"><summary>How to say it${ic(I.down)}</summary><div>${r.d ? `<ul>${r.d.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<p><b>Without ten.</b> ${r.a}</p><p class="src">${r.s ? `Checked in ${SRC(r.s)}.` : 'No source was checked for this one. Follow your community.'}</p></div></details>`;
 }
 const skipBox = L => `<details class="skip"><summary>Left out when alone: ${L.map(esc).join(', ')}</summary><p>${L.length > 1 ? 'These need' : 'This needs'} ten people. You are not missing a duty: go straight on. To see ${L.length > 1 ? 'them' : 'it'}, choose “With a minyan” in Settings.</p></details>`;
@@ -647,7 +682,7 @@ function drawSettings() {
     <div class="set"><b>Nusach</b>${seg('nusach', [['ash', 'Ashkenaz'], ['em', 'Sephardi / Edot HaMizrach']])}<small>Each has its own words and its own order.</small></div>
     <div class="set"><b>How you are praying</b>${seg('minyan', [['alone', 'Alone'], ['with', 'With a minyan'], ['follow', 'Following a minyan']])}<small>${MIN[set.minyan]}</small></div></div></section>
   <section class="group"><h2>Text</h2><div class="list">
-    ${sw('interlinear', 'Interlinear', 'The meaning sits under each Hebrew phrase')}${sw('english', 'English', 'Translation')}${sw('translit', 'Transliteration', 'Hebrew in English letters, modern pronunciation')}${sw('nekudot', 'Nekudot', 'Hebrew vowel marks')}${sw('notes', 'Explanations', 'What each prayer is about')}${sw('guide', 'Beginner guidance', 'Labels for standing, answering and needing ten, with details behind a tap')}
+    ${sw('interlinear', 'Interlinear', 'The meaning sits under each Hebrew phrase')}${sw('english', 'English', 'Translation')}${sw('translit', 'Transliteration', 'Hebrew in English letters, modern pronunciation')}${sw('nekudot', 'Nekudot', 'Hebrew vowel marks')}${sw('notes', 'Explanations', 'What each prayer is about')}${sw('guide', 'Beginner guidance', 'When to stand, sit and bow, what to answer and what needs ten')}
     <div class="set"><b id="sz">Text size</b><div class="sizer"><span class="serif" style="font-size:18px" aria-hidden="true">א</span><input type="range" min="0.8" max="1.6" step="0.1" value="${set.size}" data-size aria-labelledby="sz"><span class="serif" style="font-size:32px" aria-hidden="true">א</span></div></div>
     <div class="sample ${set.nekudot ? '' : 'nonik'}" style="--size:${set.size}"><div class="para">${lines(pair)}</div></div></div></section>
   <section class="group"><h2>Calendar</h2><div class="list">

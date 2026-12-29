@@ -162,6 +162,7 @@ var SUBS = {
   'Hanerot Hallalu': 'These lights are only for looking at, not for use, so that we remember the miracle.',
   'Maoz Tzur': 'A song from medieval Germany that walks through one rescue after another.',
   'Al HaNissim': 'Thanks for the miracles, said on Purim in the Amidah and in Birkat Hamazon.',
+  'Shoshanat Yaakov': 'A glad song for the rose of Jacob, the Jews of Shushan. It ends with the names of the story: Haman and Mordechai, Zeresh and Esther.',
   'Al Naharot Bavel': 'Psalm 137, the song of those carried off to Babylon. It keeps Jerusalem in mind even at a full table.',
   'Shir Hamaalot': 'Psalm 126, on coming home: “those who sow in tears will reap in joy”. Its glad mood suits a festive table, and it is usually sung together.',
   'Before the blessing': 'Verses that turn a table into something like an altar.',

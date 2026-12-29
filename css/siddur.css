@@ -176,6 +176,13 @@ details[open] > summary .svg { transform: rotate(180deg); }
 .cue { display: flex; gap: 11px; background: var(--sage-wash); border-radius: 14px; padding: 12px 15px; margin-bottom: 26px; font-size: 16px; line-height: 1.45; }
 .cue .svg { width: 20px; height: 20px; flex: none; color: var(--sage); margin-top: 2px; }
 .rub { color: var(--sage); font-size: calc(15.5px * max(1, var(--size) * .96)); line-height: 1.45; margin: 0 0 16px; text-align: center; text-wrap: pretty; }
+.pose { display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--blue); font-size: calc(15.5px * max(1, var(--size) * .96)); line-height: 1.35; margin: 20px 0 16px; text-align: center; text-wrap: balance; }
+.pose .svg { width: 20px; height: 20px; flex: none; }
+.pose.p-t { color: var(--clay); }
+.pose.p-b { color: var(--plum); }
+.pose.p-e { color: var(--soft); }
+.pose.start { display: none; }
+.focus .pose.start { display: flex; margin-top: 0; }
 .sub { text-align: center; margin: 36px 0 16px; }
 .sub :is(h2, h4) { font-size: 20px; line-height: 1.25; }
 .sub + .note { margin-bottom: 18px; }
@@ -216,7 +223,8 @@ details[open] > summary .svg { transform: rotate(180deg); }
 .focus .intro .when { display: none; }
 .focus .step button { background: none; color: var(--soft); border-color: var(--line); }
 .unfocus { display: none; }
-.focus .unfocus { position: sticky; z-index: 4; top: 0; display: flex; justify-content: flex-end; background: var(--bg); padding: calc(var(--top) + 2px) 8px 0; }
+.now { text-align: center; font-size: 15px; color: var(--soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus .unfocus { position: sticky; z-index: 4; top: 0; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; background: var(--bg); padding: calc(var(--top) + 2px) 8px 0; }
 .wait { text-align: center; color: var(--soft); padding: 60px 20px; }
 .btn { display: inline-block; min-height: 46px; padding: 0 22px; margin-top: 16px; border-radius: 23px; background: var(--sage-fill); color: #FBF8EE; font-weight: 600; }
 

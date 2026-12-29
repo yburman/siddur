@@ -161,6 +161,7 @@ ${T(['Words', 'When'], [
       'Where the psalm of the day and Psalm 27 are said on Rosh Hashanah and Yom Kippur.',
       'Whether kohanim outside Israel bless the congregation when a festival falls on Shabbat, in Ashkenaz.',
       'When Edot HaMizrach communities wear tefillin on Tisha B’Av.',
+      'Some places where people stand by custom only, such as Vehu Rachum at Maariv in Ashkenaz, and whether Edot HaMizrach communities rise for Barchu at night.',
       'English phrases, transliteration and explanations written for this app.'
     ])}
 <h2>Not in the app</h2>${L([
