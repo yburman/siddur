@@ -86,6 +86,10 @@ var Cal = (function () {
     return v >= 100 ? `${PARSHA_NAMES[i]}–${PARSHA_NAMES[i + 1]}` : PARSHA_NAMES[i];
   }
 
+  // A city whose walls are as old as Joshua keeps Purim a day later. Set from the reader's settings.
+  let walled = false;
+  const setCity = v => { walled = !!v; };
+
   // Everything about a Hebrew day that does not depend on the hour.
   function day(abs, isr) {
     const { y, m, d } = fromAbs(abs), dow = mod(abs, 7), leap = isLeap(y);
@@ -105,8 +109,10 @@ var Cal = (function () {
     f.ten = m === 7 && d <= 10;
     const ch = abs - toAbs(m >= 9 && m <= 13 ? y : y, 9, 25);
     f.chan = ch >= 0 && ch < 8 ? ch + 1 : 0;
-    f.pur = m === adar && d === 14;
-    f.shushan = m === adar && d === 15;
+    f.pur = m === adar && d === (walled ? 15 : 14);
+    f.shushan = !walled && m === adar && d === 15;
+    // In a walled city with the 15th on Shabbat, the Megillah is read a day early
+    f.meg = walled ? m === adar && (d === 14 ? dow === 5 : d === 15 && dow !== 6) : f.pur;
     f.omer = 0;
     const o = abs - toAbs(y, 1, 15);
     if (o >= 1 && o <= 49) f.omer = o;
@@ -126,19 +132,51 @@ var Cal = (function () {
     f.fullHallel = !!f.chan || f.suk || f.shv || f.sa || (f.pes && d <= 15 + x);
     f.halfHallel = !f.fullHallel && (f.pes || (f.rc && true));
     f.musaf = f.shab || f.rc || f.yt || f.chm || f.rh || f.yk;
+    f.high = f.rh || f.yk;
+    f.holy = f.shab || f.yt || f.high;
+    // Yizkor: Yom Kippur and the last day of each festival
+    f.yizkor = f.yk || (f.pes && d === 21 + x) || (f.shv && d === 6 + x) || (f.sa && d === 22);
+    // Israel's national days, moved so that they and the day before do not touch Shabbat
+    const iyar5 = mod(toAbs(y, 2, 5), 7);
+    f.atzmaut = m === 2 && d === 5 + (iyar5 === 5 ? -1 : iyar5 === 6 ? -2 : iyar5 === 1 ? 1 : 0);
+    f.yerushalayim = m === 2 && d === 28;
+    if (f.shab) {
+      // The Shabbat before a new month, except before Tishrei, and the four special portions
+      const nx = fromAbs(abs + 7);
+      f.mev = d >= 23 && d < 30 && (nx.d <= 7 || nx.d === 30) && m !== 6;
+      if (f.mev) f.next = newMonthAfter(y, m);
+      const nisan = toAbs(y, 1, 1), adar1 = toAbs(y, adar, 1), purim = toAbs(y, adar, 14);
+      f.four = abs > adar1 - 7 && abs <= adar1 ? 'Shekalim' : abs >= purim - 7 && abs < purim ? 'Zachor' : abs > nisan - 7 && abs <= nisan ? 'HaChodesh' : abs > nisan - 14 && abs <= nisan - 7 ? 'Parah' : '';
+      const av9 = toAbs(y, 5, 9), a9 = mod(av9, 7) === 6 ? av9 + 1 : av9;
+      f.name4 = abs < a9 && abs >= a9 - 7 ? 'Chazon' : abs > a9 && abs <= a9 + 7 ? 'Nachamu' : m === 1 && d >= 8 && d <= 14 ? 'HaGadol' : m === 7 && d >= 3 && d <= 9 ? 'Shuva' : '';
+    }
     return f;
   }
 
-  // Is Tachanun said on this day?
-  function tachanun(f, em) {
+  // The month that starts after month m: its name, its Rosh Chodesh day or days, and the moment of the new moon (Jerusalem time)
+  function newMonthAfter(y, m) {
+    const len = monthDays(m, y), nm = m === lastMonth(y) ? 1 : m + 1, first = toAbs(y, nm, 1);
+    // Count months from the molad of the first Tishrei: Monday, 5 hours and 204 parts after sunset
+    const before = Math.floor((235 * y - 234) / 19), since = m >= 7 ? m - 6 : lastMonth(y) - 6 + m;
+    const parts = 5 * 1080 + 204 + (before + since) * 765433 + 25920; // parts from the start of a Sunday, which begins at 6 PM on Saturday
+    const day = mod(Math.floor(parts / 25920), 7), rest = mod(parts, 25920);
+    return { m: nm, name: monthName(nm, y), he: monthNameHe(nm, y), days: len === 30 ? [first - 1, first] : [first], molad: { day, h: Math.floor(rest / 1080), p: rest % 1080 } };
+  }
+
+  // Is Tachanun said on this day? season: 'long' or 'short' for the weeks after Shavuot and Sukkot, or 'auto'
+  function tachanun(f, em, o = {}) {
     const { m, d, y } = f;
+    const long = em || (o.season === 'long' || (o.season !== 'short' && f.isr));
+    if (o.natl && o.natl !== 'no' && (f.atzmaut || f.yerushalayim)) return false;
     if (f.shab || f.rc || f.chan || f.rh || f.yk || f.av9 || f.erev) return false;
-    if (m === 1 || (m === 2 && (d === 18 || (em && d === 14)))) return false;
-    if (m === 3 && d <= (em ? 12 : 8)) return false;
+    if (m === 1 || (m === 2 && (d === 18 || d === 14))) return false;
+    if (m === 3 && d <= (long ? 12 : 8)) return false;
     if (m === 5 && d === 15) return false;
-    if (m === 7 && d >= 9) return false;
+    if (m === 7 && d >= 9 && (long || d <= 24)) return false;
     if (m === 11 && d === 15) return false;
     if ((m === 12 || m === 13) && (d === 14 || d === 15)) return false;
+    // In a walled city, when 15 Adar is Shabbat, the Purim meal is on Sunday the 16th
+    if (walled && d === 16 && f.dow === 0 && m === (isLeap(y) ? 13 : 12)) return false;
     return true;
   }
 
@@ -155,8 +193,9 @@ var Cal = (function () {
 
   // Flags for the text of one page. service: shacharit | musaf | mincha | maariv
   function flags(abs, service, opt) {
+    setCity(opt.city === 'walled');
     const f = day(abs, opt.isr), p = day(abs - 1, opt.isr), n = day(abs + 1, opt.isr);
-    const em = opt.nusach === 'em', { m, d } = f, night = service === 'maariv';
+    const em = opt.nusach === 'em', { m, d } = f, night = service === 'maariv', mi = service === 'mincha', T = q => tachanun(q, em, opt);
     const o = { isr: opt.isr, shab: f.shab, pes: f.pes, shv: f.shv, suk: f.suk, sa: f.sa, rh: f.rh, yt: f.yt, chm: f.chm, rc: f.rc, ten: f.ten, pur: f.pur, av9: f.av9, leap: f.leap };
     o.chan = !!f.chan;
     o.win = (m === 7 && (d > 22 || (d === 22 && (service === 'musaf' || service === 'mincha')))) || (m > 7) || (m === 1 && (d < 15 || (d === 15 && (night || service === 'shacharit'))));
@@ -169,17 +208,31 @@ var Cal = (function () {
     o['d' + (f.dow + 1)] = true;
     if (f.mday) o['mday' + f.mday] = true;
     // Mincha leaves Tachanun out on Friday and before a day without it, but not on the eves that only affect the morning
-    let t = tachanun(f, em);
-    if (t && service === 'mincha') t = f.dow !== 5 && (tachanun(n, em) || (n.erev === 'Rosh Hashanah' || n.erev === 'Yom Kippur'));
+    let t = T(f);
+    if (t && mi) t = f.dow !== 5 && (T(n) || n.erev === 'Rosh Hashanah' || n.erev === 'Yom Kippur' || (n.m === 2 && n.d === 14));
     if (night) t = false;
     o.tach = t;
-    o.lam = em ? tachanun(f, em) : !(f.rc || f.chm || f.chan || f.av9 || ((m === 12 || m === 13) && (d === 14 || d === 15)) || f.erev === 'Pesach' || f.erev === 'Yom Kippur');
+    o.lam = em ? T(f) : !(f.rc || f.chm || f.chan || f.av9 || ((m === 12 || m === 13) && (d === 14 || d === 15)) || f.erev === 'Pesach' || f.erev === 'Yom Kippur' || (opt.natl && opt.natl !== 'no' && (f.atzmaut || f.yerushalayim)));
     o.full = f.fullHallel;
-    o.festive = f.shab || f.yt || f.rh || f.rc || f.chm || !!f.chan || !tachanun(f, em);
+    o.festive = f.shab || f.yt || f.rh || f.rc || f.chm || !!f.chan || !T(f);
     if (f.av9) o.festive = false;
     o.mus = f.musaf;
     o.motz = night && (p.shab || ((p.yt || p.rh || p.yk) && !f.yt && !f.rh && !f.shab));
     o.min = opt.minyan !== 'alone';
+    for (const k of ['hr', 'yk', 'high', 'holy', 'atzmaut', 'yerushalayim']) o[k] = f[k];
+    o.night = night;
+    o.mi = mi;
+    o.after = night && p.holy && f.holy; // candles tonight come from a flame already burning
+    o.p1 = f.pes && d === 15;
+    o.ayk = night && p.yk; // the night after Yom Kippur
+    o.neilah = service === 'neilah';
+    // The full Kaddish drops its line about accepted prayers on Tisha B'Av, until Mincha
+    o.tit = !(f.av9 && !mi);
+    o.srav = !em && (night || (mi && !f.shab && !f.yk)); // Shalom Rav rather than Sim Shalom
+    // "He makes the dew fall": Edot HaMizrach everywhere, Ashkenaz in Israel, unless set otherwise
+    o.dew = !o.win && (em || (opt.dew === 'yes' || (opt.dew !== 'no' && opt.isr)));
+    o.tef = !f.holy && !(f.chm && (em || !opt.tefillin)) && !(f.av9 && !mi && !em);
+    o.reads = o.mt || f.rc || f.chm || !!f.chan || f.meg || f.pur || f.fast;
     o.alone = !o.min;
     return o;
   }
@@ -218,6 +271,9 @@ var Cal = (function () {
     if (f.chan) out.push(`${n[f.chan]} day of Chanukah`);
     if (f.pur) out.push('Purim');
     if (f.shushan) out.push('Shushan Purim');
+    if (f.meg && !f.pur) out.push('Megillah reading (Purim falls on Shabbat)');
+    if (f.four) out.push(`Shabbat ${f.four}`);
+    if (f.name4) out.push(`Shabbat ${f.name4}`);
     if (f.rc) {
       const nx = d === 30 ? fromAbs(f.abs + 1) : f;
       out.push(`Rosh Chodesh ${monthName(nx.m, nx.y)}`);
@@ -231,6 +287,9 @@ var Cal = (function () {
     if (m === 5 && d === 15) out.push('Tu B’Av');
     if (m === 2 && d === 18) out.push('Lag BaOmer');
     if (m === 2 && d === 14) out.push('Pesach Sheni');
+    if (f.atzmaut) out.push('Yom HaAtzmaut');
+    if (f.yerushalayim) out.push('Yom Yerushalayim');
+    if (f.mev) out.push(`Blessing the month of ${f.next.name}`);
     if (f.erev) out.push(`Eve of ${f.erev}`);
     return out;
   }
@@ -258,6 +317,6 @@ var Cal = (function () {
     return { dawn: b === null ? noon - a - 72 : noon - b, rise: noon - a, noon, set: noon + a };
   }
 
-  return { isLeap, toAbs, fromAbs, absOf, civil, monthDays, monthName, letters, hebrewDate, englishDate, parsha, day, tachanun, flags, test, occasions, sun, yearLength };
+  return { isLeap, toAbs, fromAbs, absOf, civil, monthDays, monthName, letters, hebrewDate, englishDate, parsha, setCity, newMonthAfter, day, tachanun, flags, test, occasions, sun, yearLength };
 })();
 if (typeof module !== 'undefined') module.exports = Cal;

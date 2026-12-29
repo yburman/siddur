@@ -3,6 +3,7 @@ var Arch = (function () {
   const SKY = {
     shacharit: { sky: ['#8FA9BC', '#D9C3B4', '#F3D2AC', '#F8E3BE'], hills: ['#B9B79F', '#94A088', '#6F8067', '#53644F'], orb: '#FFF3D2', glow: '#FCE2AE' },
     mincha: { sky: ['#C99A52', '#E2B566', '#F0CE88', '#F8E5B9'], hills: ['#CDB27A', '#A9A06B', '#7F8759', '#5C6A47'], orb: '#FFF6D8', glow: '#FFE6A3' },
+    neilah: { sky: ['#4A4A72', '#A5687A', '#E09A6E', '#F3C68B'], hills: ['#8A6F6A', '#6C5F5C', '#4E4C4A', '#363B38'], orb: '#FFE3B0', glow: '#FFC27D' },
     maariv: { sky: ['#141B33', '#222C4C', '#3B4667', '#5F6580'], hills: ['#3F4A60', '#313D4C', '#25303A', '#1A232A'], orb: '#F6EBCB', glow: '#D9D0B4' }
   };
   const STARS = [[52, 74, 1.3], [84, 40, 1], [118, 88, .9], [140, 30, 1.4], [176, 62, .9], [204, 24, 1.1], [236, 98, 1.2], [262, 60, .9], [66, 130, 1], [104, 150, 1.2], [150, 122, .8], [186, 152, 1], [268, 138, 1.1], [40, 178, .9], [84, 196, .8], [132, 190, 1], [222, 182, .9], [282, 188, 1], [30, 120, .8], [292, 104, .8], [160, 90, .7], [212, 126, .7], [122, 56, .7], [246, 36, .7]];
@@ -17,7 +18,7 @@ var Arch = (function () {
   }
   function scene(kind, id, day) {
     const s = SKY[kind], [a, b, c, d] = s.hills;
-    const orb = kind === 'shacharit' ? [160, 262, 30] : kind === 'mincha' ? [214, 186, 27] : [208, 106, 23];
+    const orb = kind === 'shacharit' ? [160, 262, 30] : kind === 'neilah' ? [196, 252, 29] : kind === 'mincha' ? [214, 186, 27] : [208, 106, 23];
     return `<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1">${s.sky.map((q, i) => `<stop offset="${[0, .38, .62, .8][i]}" stop-color="${q}"/>`).join('')}</linearGradient>
       <radialGradient id="${id}g"><stop offset="0" stop-color="${s.glow}" stop-opacity="${kind === 'maariv' ? .38 : .95}"/><stop offset="1" stop-color="${s.glow}" stop-opacity="0"/></radialGradient></defs>
       <rect width="320" height="430" fill="url(#${id}s)"/>
