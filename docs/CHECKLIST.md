@@ -28,14 +28,14 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Psalms for Shabbat and Yom Tov | Shabbat, festivals, Rosh Hashanah, Yom Kippur; some Chol HaMoed | Said alone too | 1196 of 1196 found in another edition | none checked |
 | Yehi Chevod and Ashrei | every day | Said alone too | 310 of 310 found in another edition | OC 51:7, Koren |
 | The Halleluyah Psalms | every day | Said alone too | 462 of 462 found in another edition | none checked |
-| Vayevarech David and the Song of the Sea | every day | Said alone too | 437 of 437 found in another edition | Koren |
-| Nishmat | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Said alone too | 342 of 342 found in another edition | Koren |
+| Vayevarech David and the Song of the Sea | every day | Said alone too | 437 of 437 found in another edition | OC 51:7, printed instructions |
+| Nishmat | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Said alone too | 342 of 342 found in another edition | printed instructions |
 | Yishtabach | every day | Said alone too | 172 of 172 found in another edition | OC 54:1, OC 54:3 |
 | Barchu | every day | Needs ten | 9 of 9 found in another edition | OC 55:1, OC 69:1, Koren |
 | First Blessing: Light | Shabbat; some festivals, some Rosh Hashanah, some Yom Kippur | Said alone too | 543 of 546 found in another edition | OC 59:3, Koren |
 | First Blessing: Light | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts; some festivals, some Rosh Hashanah, some Yom Kippur | Said alone too | 269 of 269 found in another edition | OC 59:3, Koren |
 | Second Blessing: Love | every day | Said alone too | 103 of 103 found in another edition | OC 66:8, Koren |
-| The Shema | every day | Said alone too | 252 of 252 found in another edition | OC 61:3, OC 61:4, OC 61:5, Koren |
+| The Shema | every day | Said alone too | 252 of 252 found in another edition | OC 61:3, OC 61:4, OC 61:5, OC 63:1, OC 63:2, Koren |
 | After the Shema: Redemption | every day | Said alone too | 276 of 276 found in another edition | OC 66:8, Koren |
 | The Festival Amidah | festivals | Said alone too | 715 of 715 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 121:1, OC 123:1, Koren |
 | The Shabbat Morning Amidah | Shabbat | Said alone too | 829 of 829 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 121:1, OC 123:1, Koren |
@@ -52,12 +52,12 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | The Priestly Blessing | Yom Kippur; some weekdays, some Shabbat, some festivals, some Rosh Hashanah, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Needs ten | 34 of 35 found in another edition | OC 128:1, OC 128:23, OC 128:24 |
 | The Haftarah | Shabbat, festivals, Rosh Hashanah, Yom Kippur, Tisha B’Av | Needs ten | 346 of 350 found in another edition | OC 284:1 |
 | Avinu Malkeinu | other fasts; some weekdays, some Rosh Hashanah, some Yom Kippur | Custom or optional | 356 of 356 found in another edition | OC 584:1, OC 602:1, Koren |
-| Tachanun | other fasts; some weekdays | Alone, with a part left out | 1234 of 1234 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 565:5 |
+| Tachanun | other fasts; some weekdays | Alone, with a part left out | 1234 of 1234 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 134:1, OC 565:5 |
 | Half Kaddish | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Needs ten | 65 of 65 found in another edition | OC 55:1, OC 56:1 |
-| Reading the Torah | Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts; some weekdays | Needs ten | 569 of 569 found in another edition | OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
+| Reading the Torah | Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts; some weekdays | Needs ten | 569 of 569 found in another edition | OC 134:2, OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
 | Prayers after the Reading | some weekdays, some other fasts | Needs ten | 104 of 104 found in another edition | Kitzur 23, Koren |
 | Returning the Torah | Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts; some weekdays | Needs ten | 165 of 165 found in another edition | OC 149:1, Koren |
-| Reading the Megillah | Purim | Said alone too | 113 of 113 found in another edition | OC 690:18, OC 692:1 |
+| Reading the Megillah | Purim | Said alone too | 197 of 197 found in another edition | OC 690:1, OC 690:18, OC 692:1, EM text |
 | Eicha and Kinot | Tisha B’Av | Said alone too | 7 of 7 found in another edition | OC 559:2, OC 559:3 |
 | Ashrei and Uva Letzion | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 542 of 542 found in another edition | OC 132:1 |
 | Full Kaddish | every day | Needs ten | 103 of 103 found in another edition | OC 55:1, OC 56:1 |
@@ -76,7 +76,7 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Hoshanot | some Shabbat, some festivals, some Chol HaMoed | Needs ten | 66 of 66 found in another edition | OC 660:1 |
 | Ein Keloheinu and the Incense | Shabbat, festivals, Rosh Hashanah | Said alone too | 426 of 426 found in another edition | Koren |
 | Musaf for Rosh Hashanah | Rosh Hashanah | Said alone too | 2012 of 2012 found in another edition | OC 591:1, OC 592:1 |
-| Aleinu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 264 of 264 found in another edition | Koren |
+| Aleinu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 264 of 264 found in another edition | OC 132:2, Koren |
 | Psalm of the Day | weekdays, Shabbat, festivals, Rosh Hashanah, Yom Kippur, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, other fasts | Said alone too | 894 of 894 found in another edition | Koren |
 | Barchi Nafshi | Rosh Chodesh; some Shabbat | Said alone too | 270 of 270 found in another edition | Koren |
 | LeDavid, Psalm 27 | Rosh Hashanah, Yom Kippur; some weekdays, some Shabbat, some festivals, some Chol HaMoed, some Rosh Chodesh, some other fasts | Said alone too | 240 of 240 found in another edition | Koren |
@@ -100,7 +100,7 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Ashrei | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 238 of 238 found in another edition | OC 233:1, Koren |
 | Reading the Torah | Shabbat, Yom Kippur; some festivals, some Rosh Hashanah | Needs ten | 531 of 531 found in another edition | OC 292:1, OC 143:1 |
 | Psalm of the Day | Tisha B’Av | Said alone too | 894 of 894 found in another edition | Koren |
-| Reading the Torah | Tisha B’Av, other fasts | Needs ten | 569 of 569 found in another edition | OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
+| Reading the Torah | Tisha B’Av, other fasts | Needs ten | 569 of 569 found in another edition | OC 134:2, OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
 | The Haftarah | Yom Kippur, Tisha B’Av, other fasts | Needs ten | 346 of 350 found in another edition | OC 284:1 |
 | Returning the Torah | Tisha B’Av, other fasts | Needs ten | 165 of 165 found in another edition | OC 149:1, Koren |
 | Half Kaddish | Shabbat, Yom Kippur, Tisha B’Av, other fasts; some festivals, some Rosh Hashanah | Needs ten | 65 of 65 found in another edition | OC 55:1, OC 56:1 |
@@ -114,10 +114,10 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | The Priestly Blessing | some other fasts | Needs ten | 34 of 35 found in another edition | OC 128:1, OC 128:23, OC 128:24 |
 | Musaf Kedushah | Yom Kippur | Needs ten | 153 of 153 found in another edition | OC 55:1, OC 125:1, OC 125:2 |
 | Avinu Malkeinu | other fasts; some weekdays, some Rosh Hashanah, some Yom Kippur | Custom or optional | 356 of 356 found in another edition | OC 584:1, OC 602:1, Koren |
-| Tachanun | some weekdays, some other fasts | Alone, with a part left out | 238 of 238 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 565:5 |
+| Tachanun | some weekdays, some other fasts | Alone, with a part left out | 238 of 238 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 134:1, OC 565:5 |
 | Tzidkatcha | some Shabbat | Said alone too | 25 of 25 found in another edition | OC 292:2 |
 | Full Kaddish | every day | Needs ten | 103 of 103 found in another edition | OC 55:1, OC 56:1 |
-| Aleinu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 264 of 264 found in another edition | Koren |
+| Aleinu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 264 of 264 found in another edition | OC 132:2, Koren |
 | Tashlich | some Rosh Hashanah | Custom or optional | 244 of 244 found in another edition | OC 583:2 |
 
 ### Maariv
@@ -134,7 +134,7 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Lecha Dodi | some Shabbat | Said alone too | 146 of 146 found in another edition | Koren |
 | Psalms 92 and 93 | Shabbat; some festivals, some Rosh Hashanah, some Yom Kippur | Said alone too | 248 of 248 found in another edition | Koren |
 | Bameh Madlikin | some Shabbat | Custom or optional | 487 of 491 found in another edition | OC 270:1 |
-| The Shema | every day | Said alone too | 252 of 252 found in another edition | OC 61:3, OC 61:4, OC 61:5, Koren |
+| The Shema | every day | Said alone too | 252 of 252 found in another edition | OC 61:3, OC 61:4, OC 61:5, OC 63:1, OC 63:2, Koren |
 | Blessings after the Shema | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 212 of 212 found in another edition | OC 236:2 |
 | Baruch Hashem Le’olam | some weekdays, some Rosh Chodesh, some Chanukah, some Purim, some Tisha B’Av, some other fasts | Custom or optional | 225 of 225 found in another edition | OC 236:2 |
 | Half Kaddish | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Needs ten | 65 of 65 found in another edition | OC 55:1, OC 56:1 |
@@ -150,14 +150,14 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Vayechulu and Magen Avot | Shabbat; some festivals, some Rosh Hashanah, some Yom Kippur | Alone, with a part left out | 140 of 140 found in another edition | OC 268:7, OC 268:8, OC 268:10 |
 | Avinu Malkeinu | Yom Kippur | Custom or optional | 356 of 356 found in another edition | OC 584:1, OC 602:1, Koren |
 | Full Kaddish | every day | Needs ten | 103 of 103 found in another edition | OC 55:1, OC 56:1 |
-| Reading the Megillah | Purim | Said alone too | 113 of 113 found in another edition | OC 690:18, OC 692:1 |
+| Reading the Megillah | Purim | Said alone too | 197 of 197 found in another edition | OC 690:1, OC 690:18, OC 692:1, EM text |
 | Eicha and Kinot | Tisha B’Av | Said alone too | 7 of 7 found in another edition | OC 559:2, OC 559:3 |
 | Counting the Omer | some weekdays, some Shabbat, some festivals, some Chol HaMoed, some Rosh Chodesh | Said alone too | 78 of 78 found in another edition | OC 489:1, OC 489:4, OC 489:8 |
 | Ve’ata Kadosh | Purim, Tisha B’Av | Said alone too | 265 of 265 found in another edition | OC 559:2, OC 693:1 |
-| Aleinu | every day | Said alone too | 264 of 264 found in another edition | Koren |
+| Aleinu | every day | Said alone too | 264 of 264 found in another edition | OC 132:2, Koren |
 | LeDavid, Psalm 27 | Rosh Hashanah, Yom Kippur; some weekdays, some Shabbat, some festivals, some Chol HaMoed, some Rosh Chodesh, some other fasts | Said alone too | 240 of 240 found in another edition | Koren |
-| Havdalah | some weekdays, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Said alone too | 113 of 113 found in another edition | OC 296:1, OC 299:10 |
-| Havdalah after a Festival | some weekdays, some Chol HaMoed, some other fasts | Said alone too | 47 of 47 found in another edition | OC 296:1, OC 299:10 |
+| Havdalah | some weekdays, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Said alone too | 113 of 113 found in another edition | OC 296:1, OC 296:6, OC 299:10 |
+| Havdalah after a Festival | some weekdays, some Chol HaMoed, some other fasts | Said alone too | 47 of 47 found in another edition | OC 296:1, OC 296:6, OC 299:10 |
 | Veyiten Lecha | some weekdays, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Custom or optional | 808 of 808 found in another edition | OC 295:1 |
 | Lighting the Chanukah Candles | Chanukah; some Shabbat, some Rosh Chodesh | Said alone too | 231 of 235 found in another edition | OC 676:1, OC 679:1 |
 | Adon Olam | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Custom or optional | 72 of 72 found in another edition | Koren |
@@ -200,14 +200,14 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Baruch She’amar | every day | Said alone too | 287 of 287 found in another edition | OC 51:4, Koren |
 | Yehi Chevod and Ashrei | every day | Said alone too | 310 of 310 found in another edition | OC 51:7, Koren |
 | The Halleluyah Psalms | every day | Said alone too | 462 of 462 found in another edition | none checked |
-| Vayevarech David and the Song of the Sea | every day | Said alone too | 445 of 445 found in another edition | Koren |
-| Nishmat | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Said alone too | 290 of 290 found in another edition | Koren |
+| Vayevarech David and the Song of the Sea | every day | Said alone too | 445 of 445 found in another edition | OC 51:7, printed instructions |
+| Nishmat | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Said alone too | 290 of 290 found in another edition | printed instructions |
 | Yishtabach | every day | Said alone too | 180 of 181 found in another edition | OC 54:1, OC 54:3 |
 | Barchu | every day | Needs ten | 9 of 9 found in another edition | OC 55:1, OC 69:1, Koren |
 | First Blessing: Light | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts; some festivals, some Rosh Hashanah, some Yom Kippur | Said alone too | 273 of 273 found in another edition | OC 59:3, Koren |
 | First Blessing: Light | Shabbat; some festivals, some Rosh Hashanah, some Yom Kippur | Said alone too | 475 of 475 found in another edition | OC 59:3, Koren |
 | Second Blessing: Love | every day | Said alone too | 92 of 92 found in another edition | OC 66:8, Koren |
-| The Shema | every day | Said alone too | 249 of 249 found in another edition | OC 61:3, OC 61:4, OC 61:5, Koren |
+| The Shema | every day | Said alone too | 249 of 249 found in another edition | OC 61:3, OC 61:4, OC 61:5, OC 63:1, OC 63:2, Koren |
 | After the Shema: Redemption | every day | Said alone too | 285 of 285 found in another edition | OC 66:8, Koren |
 | The Rosh Hashanah Amidah | Rosh Hashanah | Said alone too | 878 of 878 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 121:1, OC 123:1, Koren |
 | The Festival Amidah | festivals | Said alone too | 713 of 714 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 121:1, OC 123:1, Koren |
@@ -223,11 +223,11 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Hoshanot | some Shabbat, some festivals, some Chol HaMoed | Needs ten | 6 of 6 found in another edition | OC 660:1 |
 | Selichot for a Fast Day | other fasts | Alone, with a part left out | 82 of 82 found in another edition | OC 566:4, OC 565:5, Koren |
 | Avinu Malkeinu | Rosh Hashanah, Yom Kippur; some weekdays, some Shabbat, some other fasts | Custom or optional | 211 of 211 found in another edition | OC 584:1, OC 602:1, Koren |
-| Vidui and Nefilat Apayim | other fasts; some weekdays | Alone, with a part left out | 1575 of 1579 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 565:5 |
+| Vidui and Nefilat Apayim | other fasts; some weekdays | Alone, with a part left out | 1575 of 1579 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 134:1, OC 565:5 |
 | Yehi Shem | Purim, Tisha B’Av; some weekdays | Said alone too | 29 of 29 found in another edition | EM text |
 | Half Kaddish | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Needs ten | 60 of 60 found in another edition | OC 55:1, OC 56:1 |
-| Reading the Torah | Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts; some weekdays | Needs ten | 316 of 316 found in another edition | OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
-| Reading the Megillah | Purim | Said alone too | 167 of 167 found in another edition | OC 690:18, OC 692:1 |
+| Reading the Torah | Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts; some weekdays | Needs ten | 316 of 316 found in another edition | OC 134:2, OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
+| Reading the Megillah | Purim | Said alone too | 167 of 167 found in another edition | OC 690:1, OC 690:18, OC 692:1, EM text |
 | Reading the Torah | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Needs ten | 468 of 468 found in another edition | OC 282:1, OC 143:1, OC 146:4 |
 | The Shofar | some Rosh Hashanah | Said alone too | 182 of 182 found in another edition | OC 585:1, OC 585:2, OC 588:1, OC 588:5 |
 | Remembering the Dead | Yom Kippur; some festivals | Custom or optional | no fixed text | OC 621:6 |
@@ -255,7 +255,7 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Words of Learning | Shabbat, festivals, Rosh Hashanah | Custom or optional | 89 of 89 found in another edition | EM text |
 | Kaveh and Ein Keloheinu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 689 of 689 found in another edition | EM text |
 | The Second Barchu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Needs ten | 14 of 14 found in another edition | OC 69:1, EM text |
-| Aleinu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 183 of 183 found in another edition | Koren |
+| Aleinu | weekdays, Shabbat, festivals, Rosh Hashanah, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 183 of 183 found in another edition | OC 132:2, Koren |
 | LeDavid, Psalm 27 | Rosh Hashanah; some weekdays, some Shabbat, some festivals, some Chol HaMoed, some Rosh Chodesh, some other fasts | Said alone too | 149 of 149 found in another edition | Koren |
 | Releasing Vows | some weekdays | Said alone too | 67 of 67 found in another edition | Kitzur 67 |
 | Eruv Tavshilin | some weekdays, some Chol HaMoed | Said alone too | 36 of 36 found in another edition | OC 527:1 |
@@ -270,11 +270,11 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Tallit and Tefillin | Tisha B’Av | Custom or optional | 37 of 37 found in another edition | OC 8:1, OC 31:1, OC 31:2, Koren |
 | Offerings and Ashrei | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 839 of 839 found in another edition | OC 233:1, Koren |
 | Reading the Torah | Shabbat, Yom Kippur; some festivals, some Rosh Hashanah | Needs ten | 524 of 524 found in another edition | OC 292:1, OC 143:1 |
-| Reading the Torah | Tisha B’Av, other fasts | Needs ten | 316 of 316 found in another edition | OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
+| Reading the Torah | Tisha B’Av, other fasts | Needs ten | 316 of 316 found in another edition | OC 134:2, OC 135:1, OC 143:1, OC 146:4, Kitzur 23 |
 | The Haftarah | Yom Kippur, Tisha B’Av | Needs ten | 472 of 477 found in another edition | OC 284:1 |
 | Returning the Torah | Tisha B’Av, other fasts | Needs ten | 49 of 49 found in another edition | OC 149:1, Koren |
 | Half Kaddish | Shabbat, Yom Kippur, Tisha B’Av, other fasts; some festivals, some Rosh Hashanah | Needs ten | 60 of 60 found in another edition | OC 55:1, OC 56:1 |
-| The Amidah | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 1291 of 1293 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 124:1 |
+| The Amidah | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 1292 of 1294 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 124:1 |
 | The Rosh Hashanah Amidah | Rosh Hashanah | Said alone too | 878 of 878 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 121:1, OC 123:1, Koren |
 | The Festival Amidah | festivals | Said alone too | 713 of 714 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 121:1, OC 123:1, Koren |
 | The Shabbat Afternoon Amidah | Shabbat | Said alone too | 828 of 828 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 124:1 |
@@ -284,13 +284,13 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Tzidkatcha | some Shabbat | Said alone too | 25 of 25 found in another edition | OC 292:2 |
 | The Priestly Blessing | some other fasts | Needs ten | 34 of 35 found in another edition | OC 128:1, OC 128:23, OC 128:24 |
 | Avinu Malkeinu | Rosh Hashanah, Yom Kippur; some weekdays, some other fasts | Custom or optional | 211 of 211 found in another edition | OC 584:1, OC 602:1, Koren |
-| Vidui and Nefilat Apayim | some weekdays, some other fasts | Alone, with a part left out | 437 of 441 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 565:5 |
+| Vidui and Nefilat Apayim | some weekdays, some other fasts | Alone, with a part left out | 437 of 441 found in another edition | OC 131:1, OC 131:2, OC 131:6, OC 131:7, OC 134:1, OC 565:5 |
 | Yehi Shem | Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av; some weekdays, some other fasts | Said alone too | 29 of 29 found in another edition | EM text |
 | Full Kaddish | every day | Needs ten | 114 of 114 found in another edition | OC 55:1, OC 56:1 |
 | Psalm 111 | Shabbat; some festivals, some Rosh Hashanah, some Yom Kippur | Said alone too | 0 of 1 found in another edition | EM text |
 | Psalm 67 | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 408 of 408 found in another edition | EM text |
 | Kaddish Yehe Shelama | Shabbat; some festivals, some Rosh Hashanah, some Yom Kippur | Needs ten | 98 of 98 found in another edition | OC 55:1, OC 56:1 |
-| Aleinu | every day | Said alone too | 183 of 183 found in another edition | Koren |
+| Aleinu | every day | Said alone too | 183 of 183 found in another edition | OC 132:2, Koren |
 | Tashlich | some Rosh Hashanah | Custom or optional | 40 of 40 found in another edition | OC 583:2 |
 
 ### Maariv
@@ -311,11 +311,11 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Bameh Madlikin | some Shabbat | Custom or optional | 493 of 493 found in another edition | OC 270:1 |
 | Verses before Barchu | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Custom or optional | 31 of 31 found in another edition | EM text |
 | Half Kaddish | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Needs ten | 60 of 60 found in another edition | OC 55:1, OC 56:1 |
-| The Shema | every day | Said alone too | 249 of 249 found in another edition | OC 61:3, OC 61:4, OC 61:5, Koren |
+| The Shema | every day | Said alone too | 249 of 249 found in another edition | OC 61:3, OC 61:4, OC 61:5, OC 63:1, OC 63:2, Koren |
 | Blessings after the Shema | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 277 of 277 found in another edition | OC 236:2 |
 | The Amidah | weekdays, Chol HaMoed, Rosh Chodesh, Chanukah, Purim, Tisha B’Av, other fasts | Said alone too | 1312 of 1315 found in another edition | OC 95:1, OC 101:2, OC 113:1, OC 237:1 |
 | Additions for Saturday Night | some weekdays, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Said alone too | 472 of 472 found in another edition | OC 295:1 |
-| Reading the Megillah | Purim | Said alone too | 167 of 167 found in another edition | OC 690:18, OC 692:1 |
+| Reading the Megillah | Purim | Said alone too | 167 of 167 found in another edition | OC 690:1, OC 690:18, OC 692:1, EM text |
 | Eicha and Kinot | Tisha B’Av | Said alone too | 7 of 7 found in another edition | OC 559:2, OC 559:3 |
 | Ve’ata Kadosh | Purim, Tisha B’Av | Said alone too | 256 of 256 found in another edition | OC 559:2, OC 693:1 |
 | Two Blessings before the Shema | Shabbat, festivals, Rosh Hashanah, Yom Kippur | Said alone too | 102 of 102 found in another edition | OC 66:8, Koren |
@@ -333,9 +333,9 @@ Written by `test/checklist.cjs` from the code that runs the app, over three Hebr
 | Kaddish Yehe Shelama | Shabbat; some festivals, some Rosh Hashanah, some Yom Kippur | Needs ten | 98 of 98 found in another edition | OC 55:1, OC 56:1 |
 | The Second Barchu | every day | Needs ten | 14 of 14 found in another edition | OC 69:1, EM text |
 | Counting the Omer | some weekdays, some Shabbat, some festivals, some Chol HaMoed, some Rosh Chodesh | Said alone too | 77 of 77 found in another edition | OC 489:1, OC 489:4, OC 489:8 |
-| Aleinu | every day | Said alone too | 183 of 183 found in another edition | Koren |
-| Havdalah | some weekdays, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Said alone too | 185 of 188 found in another edition | OC 296:1, OC 299:10 |
-| Havdalah after a Festival | some weekdays, some Chol HaMoed, some other fasts | Said alone too | 48 of 50 found in another edition | OC 296:1, OC 299:10 |
+| Aleinu | every day | Said alone too | 183 of 183 found in another edition | OC 132:2, Koren |
+| Havdalah | some weekdays, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Said alone too | 185 of 188 found in another edition | OC 296:1, OC 296:6, OC 299:10 |
+| Havdalah after a Festival | some weekdays, some Chol HaMoed, some other fasts | Said alone too | 48 of 50 found in another edition | OC 296:1, OC 296:6, OC 299:10 |
 | Veyiten Lecha | some weekdays, some Chol HaMoed, some Rosh Chodesh, some Chanukah, some Purim, some other fasts | Custom or optional | 433 of 433 found in another edition | OC 295:1 |
 | Lighting the Chanukah Candles | Chanukah; some Shabbat, some Rosh Chodesh | Said alone too | 318 of 319 found in another edition | OC 676:1, OC 679:1 |
 | Blessing the Children | Shabbat; some festivals, some Rosh Hashanah | Custom or optional | 45 of 45 found in another edition | none checked |
