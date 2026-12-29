@@ -478,7 +478,7 @@ function pageBody(b, p, cur, me, o_, tag) {
       if (!nx || nx.hd) continue; // nothing to say under this heading today
       const note = SUBS[`${cur.id}|${i.hd}`] || SUBS[i.hd];
       out.push(`<div class="sub" id="s${o_.i}-${o_.subs.length}"><${tag}>${esc(i.hd)}</${tag}>${i.hh ? `<p lang="he">${esc(i.hh)}</p>` : ''}</div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
-      o_.subs.push(i.hd);
+      o_.subs.push([i.hd, i.hh]);
       const c = cues.find(c => c.h === i.hd);
       if (c) out.push(cue(c));
       else if (rule && nus === 'ash' && /Kaddish/.test(i.hd) && me.pose !== 's') { me.pose = 's'; out.push(poseLine('s', 'Stand')); }
@@ -607,19 +607,24 @@ function step(j) {
   view.focus({ preventScroll: true });
 }
 /* The little menu at the top right: every part in its color */
+// The Hebrew name, then the English in parentheses. A blessing keeps its number in front.
+function bothNames(t, h) {
+  const [, n, en] = t.match(/^(\d+\. )?(.*)$/);
+  return h ? `${n || ''}<bdi class="hn" lang="he">${esc(h)}</bdi> <span>(${esc(en)})</span>` : esc(t);
+}
 function contents() {
   const me = ctx, svc = me.kind === 'svc';
   let body;
   if (me.kind === 'ps') body = `<div class="grid">${me.ids.map((x, i) => `<button data-step="${i}" ${i === me.i ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>`;
-  else if (!svc) body = me.out[0].subs.map((s, k) => `<button class="ls" data-jump="${me.out[0].i}" data-sub="${k}">${esc(s)}</button>`).join('');
+  else if (!svc) body = me.out[0].subs.map((s, k) => `<button class="ls" data-jump="${me.out[0].i}" data-sub="${k}">${bothNames(...s)}</button>`).join('');
   else {
     const runs = [];
     me.out.forEach(o => { const l = runs[runs.length - 1]; l && l.part === o.part ? l.list.push(o) : runs.push({ part: o.part, list: [o] }); });
     body = runs.map(({ part, list }, r) => {
       const P = PARTS[part], here = list.some(o => o.i === me.i), am = list.some(o => isWeekAmidah(o.id));
       const more = list.length > 1 || list[0].subs.length > 1;
-      return `<div class="lp c-${P.c}"><div class="lh"><button data-jump="${list[0].i}" ${here ? 'aria-current="true"' : ''}><i class="dot"></i><span><b>${P.t}</b>${am ? `<small>${AMIDAH_NAME}</small>` : !more && list[0].t !== P.t ? `<small>${list[0].t}</small>` : ''}</span></button>${more ? `<button class="icon" data-open="${r}" aria-expanded="false" aria-controls="lg${r}" aria-label="Show what is in ${P.t}">${ic(I.down)}</button>` : ''}</div>
-        <div class="lb" id="lg${r}" hidden>${list.map(o => `<button class="ls" data-jump="${o.i}" ${o.i === me.i ? 'aria-current="true"' : ''}>${o.t}</button>${o.subs.length > 1 ? `<div class="chips">${o.subs.map((s, k) => `<button data-jump="${o.i}" data-sub="${k}">${esc(s)}</button>`).join('')}</div>` : ''}`).join('')}</div></div>`;
+      return `<div class="lp c-${P.c}"><div class="lh"><button data-jump="${list[0].i}" ${here ? 'aria-current="true"' : ''}><i class="dot"></i><span><b>${P.t}</b>${am ? `<small>${AMIDAH_NAME}</small>` : !more && list[0].t !== P.t ? `<small>${bothNames(list[0].t, list[0].h)}</small>` : ''}</span></button>${more ? `<button class="icon" data-open="${r}" aria-expanded="false" aria-controls="lg${r}" aria-label="Show what is in ${P.t}">${ic(I.down)}</button>` : ''}</div>
+        <div class="lb" id="lg${r}" hidden>${list.map(o => `<button class="ls" data-jump="${o.i}" ${o.i === me.i ? 'aria-current="true"' : ''}>${bothNames(o.t, o.h)}</button>${o.subs.length > 1 ? `<div class="chips">${o.subs.map((s, k) => `<button data-jump="${o.i}" data-sub="${k}">${bothNames(...s)}</button>`).join('')}</div>` : ''}`).join('')}</div></div>`;
     }).join('');
   }
   sheet.innerHTML = `<div class="sheet-head"><h2 id="sheet-title">${me.kind === 'ps' ? 'Go to a psalm' : 'Jump to'}</h2><button class="icon" data-close aria-label="Close">${ic(I.close)}</button></div><div class="sheet-body">${body}</div>`;
