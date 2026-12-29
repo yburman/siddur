@@ -1,8 +1,14 @@
 // Keeps the whole book on the device. Written by build/swgen.py: run it after any change.
-const VERSION = 'siddur-7cb4a7303014';
+const VERSION = 'siddur-a53c02399c90';
 const FILES = ["./", "css/siddur.css", "data/ash.json", "data/em.json", "data/psalms.json", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "js/app.js", "js/arch.js", "js/cal.js", "js/guides.js", "js/notes.js", "js/parsha.js", "js/parts.js", "js/poses.js", "js/psalmnotes.js", "js/readings.js", "js/rules.js", "js/service.js", "js/speed.js", "js/translit.js", "js/zones.js", "manifest.webmanifest"];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  // The version in the address keeps a server in between from answering with the files of the version before
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(async f => {
+    const r = await fetch(f + '?v=' + VERSION, { cache: 'reload' });
+    if (!r.ok) throw new Error(f);
+    // Kept without that address, so that the page keeps its own
+    await c.put(f, new Response(await r.blob(), { headers: { 'content-type': r.headers.get('content-type') || '' } }));
+  }))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('siddur-') && k !== VERSION && k !== 'siddur-fonts').map(k => caches.delete(k)))).then(() => self.clients.claim()));
