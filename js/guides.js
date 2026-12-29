@@ -129,6 +129,36 @@ ${T(['Words', 'When'], [
 <h2>What the app cannot know</h2>${L(['A bridegroom or a brit milah in the room, when Tachanun is skipped', 'A house of mourning', 'Added prayers in a drought', 'Exact local times. Use a local calendar for candle lighting and the last time for Shema'])}
 <p class="src">Shulchan Arukh, Orach Chayim 114:1, 117:1, 131:6 and 131:7, 422, 489:1, 490:4, 557:1, 565:1, 566:1, 582:1, 584:1, 644:1, 682:1, 683:1, 685 and 693, and the Koren siddur.</p>` },
 
+    { id: 'speed', t: 'How Speed Mode chooses', h: 'סֵדֶר מְקֻצָּר', small: 'What it keeps, what it leaves out, and why', body: `
+<p>Speed Mode shows the parts of a service that the codes treat as essential, or that they keep even when the service is shortened. Turn it on in Settings, under Length. The Full Siddur stays as it is.</p>
+<p>It is meant for days when time is short. The Shulchan Arukh shortens Pesukei DeZimra so that a latecomer can say the Amidah with the congregation. It does not present this as the usual way to pray.</p>
+<h2>What it keeps</h2>
+${T(['Service', 'Sections'], [
+      ['Shacharit', '1. Morning and Torah blessings. 2. Baruch She’amar, Ashrei, Yishtabach. 3. The blessings before the Shema. 4. The Shema and the blessing after it. 5. The Shacharit Amidah'],
+      ['Mincha', '1. The Mincha Amidah'],
+      ['Maariv', '1. The evening Shema with its four blessings. 2. The Maariv Amidah']
+    ])}
+<p>The calendar adds to this: Nishmat on Shabbat and festivals, Hallel, lulav, shofar, the Megillah, Musaf, the Omer, and what is due at home, such as Kiddush, Havdalah and Chanukah candles. The Amidah is always the whole one for that service and that day, with every line the season adds.</p>
+<h2>What the labels mean</h2>${D([
+      ['Essential obligation', 'It must be said or done when it applies. Some are from the Torah, such as the Shema and tefillin. Many are from the Sages, such as the Amidah. Each prayer says which.'],
+      ['Established shortened practice', 'Kept in the short form that the codes describe: Baruch She’amar, Ashrei and Yishtabach.'],
+      ['Customary / recommended', 'Said in the Full Siddur. Speed Mode lists these at the end of the service.'],
+      ['Minyan-dependent', 'Said only with ten. Your part is to listen and answer.'],
+      ['Calendar-dependent', 'Here because of today’s date.']
+    ])}
+<h2>Emergency Minimum</h2><p>It keeps only what cannot wait, and changes order by the clock. If the time for the Shema is about to end, the Shema comes first. After the fourth hour of the day the Shema stands without its blessings. After midday the morning Amidah is no longer shown. What can still be done later today is listed under “Still due”.</p><p>There is no agreed minimum prayer. The Talmud has a short weekday Amidah, Havinenu, for real emergencies. It is not said in the season of asking for rain or at the end of Shabbat, and the Mishnah Berurah reports that it is no longer in use, so it is not offered here.</p>
+<h2>Where authorities differ</h2>${L([
+      'Skipping at all. The Shulchan Arukh and the Rema allow it to pray with a minyan. The Kaf HaChaim, following the Kabbalists, leans toward saying everything in order even when late. Many Sephardi communities take this seriously, so ask yours.',
+      'Alone and in a hurry. The rule was written for joining a congregation. Using it alone is less clear.',
+      'The next psalms to add. After Ashrei come Psalm 150 and then Psalm 148. Some count all of Psalms 145 to 150 as the core.',
+      'The end of the time for the Shema. The Magen Avraham counts the hours from dawn, and the Vilna Gaon from sunrise. Both times are shown.',
+      'The blessings of the Shema after the fourth hour. The Shulchan Arukh leaves them out. The Rambam allows them all day, and some later authorities allow them until midday, above all after a delay that could not be helped.',
+      'Nightfall. The time shown is when three small stars can be seen. Some wait 72 minutes after sunset.',
+      'Women. Most authorities obligate women in the Amidah of Shacharit and Mincha, and others in one prayer a day. Women are exempt from the Shema and tefillin. Musaf is disputed, and Maariv is optional. Rav Ovadia Yosef holds that Sephardi women do not say the blessings of Pesukei DeZimra and the Shema with God’s name, and other Sephardi authorities disagree.'
+    ])}
+<p>No rabbi has reviewed Speed Mode. Bring your own case to one, above all if you mean to use it often.</p>
+<p class="src">Shulchan Arukh, Orach Chayim 46:9, 52:1, 55:1, 58:1 to 58:6, 60:2, 65:2, 70:1, 89:1, 106:2, 108:1, 110:1, 233:1, 235:1 to 235:4 and 286:1 to 286:2, with the Rema. Mishnah Berurah 46:31, 52:1 to 52:10, 58:4, 58:5, 70:2, 106:4 and 233:14. Biur Halacha 58:6 and 110:1. Kaf HaChaim 52:2, 52:4, 52:5 and 58:25. Peninei Halakhah, Prayer 14:5, and Women’s Prayer 2:2 to 2:9.</p>` },
+
     { id: 'words', t: 'Words to know', h: 'מִלִּים', small: 'Chazzan, minyan, nusach and more', body: D([
       ['Amidah', 'The standing prayer at the center of every service. Also called Shemoneh Esrei.'],
       ['Aliyah', 'Being called up to the Torah.'],
@@ -162,6 +192,7 @@ ${T(['Words', 'When'], [
       'Whether kohanim outside Israel bless the congregation when a festival falls on Shabbat, in Ashkenaz.',
       'When Edot HaMizrach communities wear tefillin on Tisha B’Av.',
       'Some places where people stand by custom only, such as Vehu Rachum at Maariv in Ashkenaz, and whether Edot HaMizrach communities rise for Barchu at night.',
+      'The choices, labels and time warnings of Speed Mode and Emergency Minimum, above all when praying alone.',
       'English phrases, transliteration and explanations written for this app.'
     ])}
 <h2>Not in the app</h2>${L([
