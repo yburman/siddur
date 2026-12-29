@@ -125,8 +125,9 @@ h1, h2, h3, .serif { font-family: var(--serif); font-weight: 400; text-wrap: bal
 .track i + i { opacity: 1; }
 .intro { text-align: center; padding: 30px 28px 8px; }
 .intro > svg { width: 74px; height: 98px; display: block; margin: 0 auto 12px; }
-.intro h1 { font-size: 34px; line-height: 1.15; }
-.intro [lang="he"] { font-size: 25px; line-height: 1.35; color: var(--gold-ink); }
+.eng { font-family: var(--serif); text-wrap: balance; }
+.intro h1 { font-size: 38px; line-height: 1.2; }
+.intro .eng { font-size: 22px; line-height: 1.3; color: var(--gold-ink); }
 .intro .when { color: var(--soft); }
 .intro .note { margin: 14px auto 0; }
 .part { --c: var(--gold-ink); --w: var(--paper); margin: 16px 12px 0; border-radius: 20px; border: 1px solid var(--line); overflow: clip; background: var(--paper); }
@@ -137,14 +138,14 @@ h1, h2, h3, .serif { font-family: var(--serif); font-weight: 400; text-wrap: bal
 .part.c-sage { --c: var(--sage); --w: var(--sage-wash); }
 .part + .part { margin-top: 22px; }
 .band { background: var(--w); padding: 20px 24px 18px; text-align: center; }
-.band h2 { font-size: 24px; line-height: 1.2; color: var(--c); }
-.band [lang="he"] { font-size: 21px; line-height: 1.35; color: var(--c); }
+.band h2 { font-size: 27px; line-height: 1.3; color: var(--c); }
+.band .eng { font-size: 18px; line-height: 1.3; color: var(--c); }
 .band .note { margin: 8px auto 0; color: var(--ink); }
 .page { padding: 34px 24px 14px; }
 .sec + .sec { border-top: 1px solid var(--line); margin-top: 34px; padding-top: 38px; }
 .title { text-align: center; margin-bottom: 26px; }
-.title :is(h1, h3) { font-size: 28px; line-height: 1.2; }
-.title [lang="he"] { font-size: 23px; line-height: 1.35; color: var(--soft); margin-top: 2px; }
+.title :is(h1, h3) { font-size: 32px; line-height: 1.25; }
+.title .eng { font-size: 20px; line-height: 1.3; color: var(--soft); margin-top: 2px; }
 .title .rule { background: var(--gold); }
 .chip { display: inline-block; margin-top: 12px; font-size: 14px; color: var(--sage); border: 1px solid var(--line); border-radius: 12px; padding: 2px 11px; }
 .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
@@ -184,9 +185,10 @@ details[open] > summary .svg { transform: rotate(180deg); }
 .pose.start { display: none; }
 .focus .pose.start { display: flex; margin-top: 0; }
 .sub { text-align: center; margin: 36px 0 16px; }
-.sub :is(h2, h4) { font-size: 20px; line-height: 1.25; }
+.sub :is(h2, h4) { font-family: var(--serif); font-weight: 500; font-size: 23px; line-height: 1.3; }
 .sub + .note { margin-bottom: 18px; }
-.sub [lang="he"] { color: var(--c); font-size: 19px; line-height: 1.3; }
+.sub [lang="he"] { color: var(--c); }
+.sub .eng { font-size: 17px; line-height: 1.3; color: var(--soft); }
 .title + .sub { margin-top: 0; }
 .para { margin-bottom: 26px; }
 .he { font-family: var(--serif); direction: rtl; font-size: calc(26px * var(--size)); line-height: 1.75; }
