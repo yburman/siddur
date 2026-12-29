@@ -3,8 +3,35 @@
 <head>
 <meta charset="utf-8">
 <title>Siddur</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#F5EFE2;color:#3B2A1E;font-family:Georgia,serif}</style>
+<meta name="claude:search" content="A Jewish prayer book for the phone, for someone learning to daven. It opens the right service for the time of day and the Hebrew date, in Ashkenaz or Sephardi (Edot HaMizrach) nusach, as one long scroll with a color-coded menu to jump to any part. Hebrew, transliteration, English and explanations. The library has all three daily services, Birkat Hamazon, Psalms, Shabbat, holidays and blessings.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A Jewish prayer book for the phone, in Ashkenaz and Sephardi (Edot HaMizrach) nusach, with transliteration, English and explanations for someone learning to daven.">
+<meta name="theme-color" content="#F5EFE2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1613" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Siddur">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600&family=Frank+Ruhl+Libre:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/siddur.css">
 </head>
-<body><main><h1>Siddur</h1><p>The app will be here soon.</p></main></body>
+<body>
+<main id="view" tabindex="-1"></main>
+<nav id="tabs" aria-label="Main"></nav>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/parsha.js"></script>
+<script src="js/cal.js"></script>
+<script src="js/translit.js"></script>
+<script src="js/service.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/psalmnotes.js"></script>
+<script src="js/zones.js"></script>
+<script src="js/arch.js"></script>
+<script src="js/app.js"></script>
+</body>
 </html>

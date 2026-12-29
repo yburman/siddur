@@ -1,0 +1,655 @@
+{
+const $ = s => document.querySelector(s);
+const view = $('#view'), tabs = $('#tabs'), sheet = $('#sheet'), toastEl = $('#toast');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const ic = (d, cls = '') => `<svg class="svg ${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = {
+  today: '<path d="M5 20.5V11a7 7 0 0 1 14 0v9.500zM5 16c3-1.800 5.500-1.300 7.500-.3S17 17 19 16"/><circle cx="12" cy="10.500" r="1.800"/>',
+  library: '<path d="M12 6.500C10 5 7 4.700 4 5v13.500c3-.3 6 0 8 1.500 2-1.500 5-1.800 8-1.500V5c-3-.3-6 0-8 1.500zM12 6.500V20"/>',
+  options: '<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.300"/><circle cx="8.500" cy="17" r="2.300"/>',
+  right: '<path d="M9 5l7 7-7 7"/>', left: '<path d="M15 5l-7 7 7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  mark: '<path class="fillable" d="M7 4.500h10V20l-5-3.800L7 20z"/>', focus: '<path d="M4 9V4.500h4.500M20 9V4.500h-4.500M4 15v4.500h4.500M20 15v4.500h-4.500"/>',
+  psalms: '<path d="M7 4c-1 7 0 12 5 13 5-1 6-6 5-13M9.700 6v9.500M12 6v11M14.300 6v9.500M12 17v3M8.500 20.500h7"/>',
+  candle: '<path d="M8 11h8v9.500H8zM5.500 20.500h13M12 11V8.700M12 3c1.700 2 2 3 2 3.900a2 2 0 0 1-4 0c0-.9.3-1.900 2-3.900z"/>',
+  holiday: '<path d="M12 3l2.600 4.500h5.200L17.200 12l2.600 4.500h-5.200L12 21l-2.600-4.500H4.200L6.800 12 4.200 7.500h5.200z"/>',
+  bless: '<path d="M6 4.500h12c0 5-1.500 8.500-6 9.500-4.500-1-6-4.500-6-9.500zM12 14v6M8 20.500h8M7 8.500h10"/>',
+  day: '<circle cx="12" cy="12" r="4"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600L18 18M18 6l-1.400 1.400M7.400 16.600L6 18"/>',
+  bread: '<path d="M4 11c0-3 3.500-5 8-5s8 2 8 5c0 1.500-1 2.300-2 2.500V18H6v-4.500C5 13.300 4 12.500 4 11zM9 9.500l1 2M12.500 9l1 2.500M16 9.500l.8 2"/>',
+  moon: '<path d="M19 14.500A7.500 7.500 0 1 1 10 5a6 6 0 0 0 9 9.500z"/>',
+  down: '<path d="M6 9.500l6 6 6-6"/>',
+  jump: '<g stroke="none"><circle cx="5" cy="6.500" r="2" fill="var(--gold)"/><circle cx="5" cy="12" r="2" fill="var(--blue)"/><circle cx="5" cy="17.500" r="2" fill="var(--plum)"/></g><path d="M10.500 6.500H20M10.500 12H20M10.500 17.500H17"/>',
+  people: '<circle cx="9" cy="8.500" r="3"/><path d="M3.500 19c.3-4 2.500-6 5.500-6s5.200 2 5.500 6M15 5.800a3 3 0 0 1 0 5.400M17 13.500c2.200.7 3.400 2.500 3.500 5.500"/>'
+};
+
+/* ---------- State ---------- */
+const DEFAULTS = { nusach: 'ash', minyan: 'alone', interlinear: true, english: true, translit: true, nekudot: true, notes: true, size: 1, cal: 'auto', date: '', after: 'auto', afterDay: 0, isr: false, theme: 'auto' };
+const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
+const KEY = 'siddur.v1';
+let S = { set: { ...DEFAULTS, isr: /Jerusalem|Tel_Aviv/.test(zone) }, marks: [], last: null, at: 0 };
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+{
+  const old = read(KEY);
+  if (old && old.set) S = { ...S, ...old, set: { ...S.set, ...old.set } };
+}
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private browsing: kept for this visit */ } };
+const set = S.set;
+
+/* The same things, kept in the reader's own private space so that they follow them between devices. */
+let cloud = null;
+const queue = new Map();
+let pumping = false;
+async function pump() {
+  if (pumping || !cloud) return;
+  pumping = true;
+  while (queue.size) {
+    const [id, val] = queue.entries().next().value;
+    queue.delete(id);
+    try { val === null ? await cloud.doc(id).delete() : await cloud.doc(id).set(val); } catch { /* still saved on this device */ }
+  }
+  pumping = false;
+}
+const push = (id, val) => { queue.set(id, val); pump(); };
+let prefTimer, placeTimer;
+function saveSettings() {
+  S.at = Date.now();
+  store();
+  clearTimeout(prefTimer);
+  prefTimer = setTimeout(() => push('settings', { ...S.set, at: S.at }), 800);
+}
+function savePlace() {
+  store();
+  clearTimeout(placeTimer);
+  placeTimer = setTimeout(() => S.last && push('place', { ...S.last }), 4000);
+}
+const markId = m => 'mark-' + m.nus + '-' + m.id.replace(/[^a-z0-9]/gi, '-');
+async function connect() {
+  if (!window.claude || !claude.use) return;
+  try {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const uid = db && user && await user.id();
+    if (!uid) return;
+    const col = db.collection('data/users/' + uid);
+    const snap = await col.get();
+    const docs = {};
+    snap.docs.forEach(d => { docs[d.id] = d.data(); });
+    let changed = false;
+    if (docs.settings && docs.settings.at > S.at) {
+      const { at, ...rest } = docs.settings;
+      for (const k in DEFAULTS) if (k in rest) S.set[k] = rest[k];
+      S.at = at;
+      changed = true;
+    }
+    if (docs.place && (!S.last || docs.place.at > S.last.at)) { S.last = { ...docs.place }; changed = true; }
+    for (const [id, m] of Object.entries(docs)) if (id.startsWith('mark-') && !S.marks.some(q => markId(q) === id)) {
+      if (!(S.gone || []).includes(id)) { S.marks.push({ ...m }); changed = true; }
+    }
+    store();
+    cloud = col;
+    S.marks.forEach(m => { if (!docs[markId(m)]) push(markId(m), { ...m }); });
+    (S.gone || []).forEach(id => { if (docs[id]) push(id, null); });
+    pump();
+    if (changed && route.name !== 'read') { theme(); render(true); }
+  } catch { /* works from this device alone */ }
+}
+
+/* ---------- The day ---------- */
+function clock() {
+  const t = new Date();
+  let abs = Cal.absOf(t.getFullYear(), t.getMonth() + 1, t.getDate());
+  const min = t.getHours() * 60 + t.getMinutes();
+  if (set.afterDay && set.afterDay !== abs) { set.after = 'auto'; set.afterDay = 0; }
+  if (set.cal === 'manual' && /^\d{4}-\d\d-\d\d$/.test(set.date)) { const [y, m, d] = set.date.split('-').map(Number); if (y > 1899 && y < 2200) abs = Cal.absOf(y, m, d); }
+  const c = Cal.civil(abs), noon = new Date(c.y, c.m - 1, c.d, 12), off = -noon.getTimezoneOffset();
+  const jan = -new Date(c.y, 0, 1).getTimezoneOffset(), jul = -new Date(c.y, 6, 1).getTimezoneOffset();
+  const [lat, lon] = ZONES[zone] || [40, Math.min(jan, jul) / 4];
+  const sun = Cal.sun(c, lat, lon, off);
+  const m = Service.moment(abs, min, sun, set.after === 'auto' ? '' : set.after);
+  return { ...m, abs, min, sun, day: Cal.day(m.heb, set.isr) };
+}
+const hhmm = m => { m = Math.round(m); const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const opt = () => ({ isr: set.isr, nusach: set.nusach, minyan: set.minyan });
+function occasion(f) {
+  const list = Cal.occasions(f, set.isr), p = f.shab ? Cal.parsha(f.abs, set.isr) : '';
+  if (f.shab) list.unshift(p ? `Shabbat ${p}` : 'Shabbat');
+  if (f.omer) list.push(`Day ${f.omer} of the Omer`);
+  if (list.length) return list.slice(0, 2).join(' · ');
+  if (f.dow === 5) return 'Eve of Shabbat';
+  const w = Cal.parsha(f.abs + (6 - f.dow), set.isr);
+  return w ? `Week of Parashat ${w}` : Cal.englishDate(f);
+}
+function greeting(f, now) {
+  if (f.yt || f.rh) return f.rh ? 'Shana tova' : 'Chag sameach';
+  if (f.yk) return 'Gmar chatima tova';
+  if (f.shab) return 'Shabbat shalom';
+  if (f.chm) return 'Moadim l’simcha';
+  return now.min < 240 ? 'Good night' : now.min < 720 ? 'Good morning' : now.min < 1050 ? 'Good afternoon' : 'Good evening';
+}
+function serviceTitle(svc, abs) {
+  const f = Cal.day(abs, set.isr);
+  if (svc === 'maariv' && f.shab) return 'Kabbalat Shabbat';
+  return Service.NAMES[svc][0];
+}
+
+/* ---------- Texts ---------- */
+const books = {};
+async function book(name) {
+  if (books[name]) return books[name];
+  const r = await fetch(`data/${name}.json`);
+  if (!r.ok) throw new Error('text');
+  return (books[name] = await r.json());
+}
+
+/* ---------- Routes ---------- */
+// route: {name:'today'|'library'|'options'|'shelf'|'read', ...}
+let route = { name: 'today' }, trail = [], ctx = null, focus = false;
+const TOP = { today: 'Today', library: 'Library', options: 'Settings' };
+function go(r, replace) {
+  if (!replace) trail.push({ ...route, y: view.scrollTop });
+  if (trail.length > 30) trail.shift();
+  route = r;
+  render();
+  const h = '#' + (r.name === 'shelf' ? r.id : r.name);
+  try { replace ? history.replaceState({ r }, '', h) : history.pushState({ r }, '', h); } catch { /* framed page without history */ }
+}
+function back() {
+  const p = trail.pop() || { name: 'library' };
+  focus = false;
+  if (p.name === 'read' && p.ctx) ctx = p.ctx;
+  route = p;
+  render();
+  view.scrollTop = p.y || 0;
+  try { history.replaceState({ r: p }, '', '#' + (p.id || p.name)); } catch { /* as above */ }
+}
+addEventListener('popstate', e => {
+  const r = e.state && e.state.r;
+  if (sheet.open) sheet.close();
+  focus = false;
+  trail.pop();
+  route = r || { name: TOP[location.hash.slice(1)] ? location.hash.slice(1) : 'today' };
+  if (route.name === 'read' && !ctx) route = { name: 'today' };
+  render();
+});
+
+function render(keep) {
+  toastEl.classList.remove('on');
+  const y = view.scrollTop;
+  document.body.classList.toggle('focus', focus && route.name === 'read');
+  drawTabs();
+  ({ today: drawToday, library: drawLibrary, options: drawSettings, shelf: drawShelf, read: drawReader })[route.name](keep);
+  if (route.name !== 'read') { view.scrollTop = keep ? y : 0; }
+}
+function drawTabs() {
+  tabs.hidden = route.name === 'read';
+  const cur = route.name === 'shelf' ? 'library' : route.name;
+  tabs.innerHTML = Object.entries(TOP).map(([k, t]) => `<button data-tab="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(I[k])}<span>${t}</span></button>`).join('');
+}
+tabs.addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (b) go({ name: b.dataset.tab });
+});
+
+/* ---------- Today ---------- */
+function lastInfo(now) {
+  const l = S.last;
+  if (!l || l.kind !== 'svc' || now.days[l.svc] !== l.abs) return null;
+  return l;
+}
+function drawToday() {
+  const now = clock(), f = now.day, l = lastInfo(now), others = Object.keys(Service.NAMES).filter(k => k !== now.cur);
+  const n = Service.NAMES[now.cur];
+  view.innerHTML = `<div class="wrap today"><header><p class="hdate" lang="he">${Cal.hebrewDate(f)}</p><h1>${greeting(f, now)}</h1><p class="occasion">${esc(occasion(f))}</p></header>
+    <button class="window" data-svc="${now.cur}" aria-label="Open ${serviceTitle(now.cur, now.days[now.cur])}, the current service">${Arch.big(now.cur, Cal.fromAbs(now.days.maariv).d)}<span class="label"><b>${serviceTitle(now.cur, now.days[now.cur])}</b><span lang="he">${n[1]}</span></span></button>
+    <div class="tiles">${others.map(k => `<button class="tile" data-svc="${k}">${Arch.small(k, Cal.fromAbs(now.days.maariv).d)}<span><b>${Service.NAMES[k][0]}</b><span>${Service.NAMES[k][2]}</span></span></button>`).join('')}</div>
+    <button class="continue" data-continue><span><b>Continue davening</b><span>${l ? `${serviceTitle(l.svc, l.abs)} · ${esc(l.t)}` : `${serviceTitle(now.cur, now.days[now.cur])}, from the beginning`}</span></span>${ic(I.right)}</button></div>`;
+}
+
+/* ---------- Library ---------- */
+const HOLIDAYS = [
+  ['rh', 'Rosh Hashanah', 'רֹאשׁ הַשָּׁנָה', 7, 1], ['yk', 'Yom Kippur', 'יוֹם כִּפּוּר', 7, 10], ['suk', 'Sukkot', 'סֻכּוֹת', 7, 15], ['chms', 'Chol HaMoed Sukkot', 'חֹל הַמּוֹעֵד סֻכּוֹת', 7, 17], ['sa', 'Shemini Atzeret', 'שְׁמִינִי עֲצֶרֶת', 7, 22],
+  ['chan', 'Chanukah', 'חֲנֻכָּה', 9, 25], ['pur', 'Purim', 'פּוּרִים', 0, 14], ['pes', 'Pesach', 'פֶּסַח', 1, 15], ['chmp', 'Chol HaMoed Pesach', 'חֹל הַמּוֹעֵד פֶּסַח', 1, 17], ['shv', 'Shavuot', 'שָׁבוּעוֹת', 3, 6],
+  ['rc', 'Rosh Chodesh', 'רֹאשׁ חֹדֶשׁ', -1, 0], ['fast', 'Fast days', 'תַּעֲנִית', -2, 0]
+];
+const EXTRA = { suk: ['kiddushyt', 'sukkah', 'lulav', 'hallel', 'musaf-yt', 'bentch'], chms: ['sukkah', 'lulav', 'hallel', 'musaf-yt', 'bentch'], sa: ['kiddushyt', 'hallel', 'musaf-yt', 'bentch'], chan: ['chanlight', 'hallel', 'bentch'], pur: ['megillah', 'bentch'], pes: ['kiddushyt', 'hallel', 'musaf-yt', 'omer', 'bentch'], chmp: ['hallel', 'musaf-yt', 'omer', 'bentch'], shv: ['kiddushyt', 'hallel', 'musaf-yt', 'bentch'], rc: ['hallel', 'musaf-rc', 'barchinafshi', 'bentch'], fast: ['avinu'], rh: ['avinu', 'ledavid', 'bentch'], yk: ['avinu', 'ledavid'] };
+function nextDay(id, m, d, from) {
+  if (id.startsWith('chm') && set.isr) d--;
+  if (id === 'rc') { let a = from; while (!Cal.day(a, set.isr).rc) a++; return a; }
+  if (id === 'fast') { let a = from; while (!Cal.day(a, set.isr).fast) a++; return a; }
+  const y = Cal.fromAbs(from).y;
+  for (const q of [y, y + 1]) {
+    const a = Cal.toAbs(q, id === 'pur' ? (Cal.isLeap(q) ? 13 : 12) : m, d);
+    const span = { suk: 1, chms: set.isr ? 5 : 4, chan: 7, pes: 6, chmp: set.isr ? 4 : 3 }[id] || 0;
+    if (a + span >= from) return Math.max(a, from);
+  }
+}
+const longDate = a => { const c = Cal.civil(a); return new Date(c.y, c.m - 1, c.d).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }); };
+const head = (t, he, bk) => `<header class="head">${bk ? `<button class="back" data-back aria-label="Back">${ic(I.left)}</button>` : ''}<h1>${t}</h1>${he ? `<p lang="he">${he}</p>` : ''}<div class="rule"></div></header>`;
+const row = (attr, t, small, he) => `<button class="row" ${attr}><span class="txt"><b>${t}</b>${small ? `<small>${small}</small>` : ''}</span>${he ? `<span lang="he">${he}</span>` : ''}${ic(I.right)}</button>`;
+const card = (attr, color, icon, title, small, he) => `<button class="row c-${color}" ${attr}><span class="lead">${icon}</span><span class="txt"><b>${title}</b><small>${small}</small></span>${he ? `<span lang="he">${he}</span>` : ''}${ic(I.right)}</button>`;
+// The next ordinary weekday, so that the daily services can always be opened
+function weekday(abs) { for (;;) { const f = Cal.day(abs, set.isr); if (!f.shab && !f.yt && !f.rh && !f.yk) return abs; abs++; } }
+function drawLibrary() {
+  const now = clock(), moon = Cal.fromAbs(now.days.maariv).d;
+  const say = { shacharit: 'Morning, the longest of the three', mincha: 'Afternoon, before sunset', maariv: 'Evening, after dark' };
+  const daily = Object.keys(say).map(k => card(`data-svc="${k}" data-abs="${weekday(now.days[k])}"`, 'arch', Arch.small(k, moon), Service.NAMES[k][0], say[k], Service.NAMES[k][1])).join('');
+  const shelf = (id, c, i, title, small) => card(`data-shelf="${id}"`, c, ic(I[i]), title, small);
+  view.innerHTML = `<div class="wrap">${head('Library', 'סִפְרִיָּה')}
+    <section class="group"><h2>Every day</h2><div class="list shelf">${daily}${card('data-page="bentch"', 'clay', ic(I.bread), 'Birkat Hamazon', 'After a meal, with Shir Hamaalot and the zimun')}${card('data-page="bedtime" data-on="maariv"', 'blue', ic(I.moon), 'Bedtime Shema', 'The last words before sleep')}</div></section>
+    <section class="group"><h2>Special days</h2><div class="list shelf">${shelf('shabbat', 'gold', 'candle', 'Shabbat', 'From candles to Havdalah')}${shelf('holidays', 'plum', 'holiday', 'Holidays', 'Festivals, fasts and Rosh Chodesh')}</div></section>
+    <section class="group"><h2>More</h2><div class="list shelf">${shelf('psalms', 'blue', 'psalms', 'Psalms and Shema', 'All 150 psalms, and the Shema')}${shelf('blessings', 'sage', 'bless', 'Blessings', 'Food, travel, bedtime and more')}${shelf('bookmarks', 'clay', 'mark', 'Bookmarks', S.marks.length ? `${S.marks.length} saved` : 'Prayers you save')}</div></section></div>`;
+}
+const SHELF_HEAD = { psalms: ['Psalms and Shema', 'תְּהִלִּים וּשְׁמַע'], bookmarks: ['Bookmarks', 'סִימָנִיּוֹת'], shabbat: ['Shabbat', 'שַׁבָּת'], holidays: ['Holidays', 'חַגִּים וּמוֹעֲדִים'], blessings: ['Blessings', 'בְּרָכוֹת'] };
+async function drawShelf(keep) {
+  const id = route.id, y = view.scrollTop, me = route;
+  const h = HOLIDAYS.find(q => q[0] === id);
+  const top = h ? head(h[1], h[2], 1) : head(...SHELF_HEAD[id], 1);
+  const put = body => { if (route === me) { view.innerHTML = `<div class="wrap">${top}${body}</div>`; if (keep) view.scrollTop = y; } };
+  if (id === 'bookmarks') {
+    put(S.marks.length ? `<div class="list">${[...S.marks].reverse().map(m => row(`data-mark="${esc(markId(m))}"`, esc(m.t), m.id.startsWith('ps:') ? 'Psalms' : m.nus === 'em' ? 'Edot HaMizrach' : 'Ashkenaz', esc(m.h || ''))).join('')}</div>` : `<div class="empty">${ic(I.mark)}<p>Tap the ribbon while you read and the prayer you are in will be kept here.</p></div>`);
+    return;
+  }
+  if (id === 'psalms') {
+    put(`<div class="group"><div class="list">${row('data-page="shema"', 'Shema', 'Morning and evening', 'שְׁמַע')}</div></div><div class="group"><h2>Psalms</h2><div class="grid">${Array.from({ length: 150 }, (_, i) => `<button data-psalm="${i + 1}" aria-label="Psalm ${i + 1}">${i + 1}</button>`).join('')}</div></div>`);
+    return;
+  }
+  const now = clock();
+  if (id === 'holidays') {
+    const rows = HOLIDAYS.map(q => [q, nextDay(q[0], q[3], q[4], now.heb)]).sort((a, b) => a[1] - b[1]);
+    put(`<div class="list">${rows.map(([q, a]) => row(`data-shelf="${q[0]}"`, q[1], (a === now.heb ? 'Today' : longDate(a)), q[2])).join('')}</div>`);
+    return;
+  }
+  let b;
+  try { b = await book(set.nusach); } catch { put(fail()); return; }
+  const pageRow = (p, abs, svc) => b.pages[p] ? row(`data-page="${p}" data-abs="${abs}" data-on="${svc}"`, b.pages[p].t, '', b.pages[p].h) : '';
+  const svcRow = (s, abs) => row(`data-svc="${s}" data-abs="${abs}"`, s === 'shacharit' && Cal.day(abs, set.isr).musaf ? 'Shacharit and Musaf' : s === 'maariv' && Cal.day(abs, set.isr).shab ? 'Kabbalat Shabbat and Maariv' : Service.NAMES[s][0], `${Service.NAMES[s][2]} service`, Service.NAMES[s][1]);
+  const onOf = p => /^musaf|kedusha-mus/.test(p) ? 'musaf' : /kiddushyt|kiddush$|candles|bedtime|omer|havdalah/.test(p) ? 'maariv' : 'shacharit';
+  if (h) {
+    const abs = nextDay(h[0], h[3], h[4], now.heb), high = id === 'rh' || id === 'yk';
+    const date = `<p class="note">${longDate(abs)}${h[0] === 'fast' || h[0] === 'rc' ? ` · ${esc(occasion(Cal.day(abs, set.isr)).split(' · ')[0])}` : ''}. Evening services belong to the night before.</p>`;
+    const mz = high ? `<p class="note">The Amidah and Musaf for ${h[1]} need a machzor, the High Holiday prayer book. The rest of each service is here.</p>` : '';
+    put(`${date}${mz}<div class="group"><h2>Services</h2><div class="list">${['maariv', 'shacharit', 'mincha'].map(s => svcRow(s, abs)).join('')}</div></div>${EXTRA[id] ? `<div class="group"><h2>For the day</h2><div class="list">${EXTRA[id].map(p => pageRow(p, abs, onOf(p))).join('')}</div></div>` : ''}`);
+    return;
+  }
+  const sat = now.heb + ((6 - now.day.dow) % 7);
+  put(SHELVES[id].map(([t, ids]) => `<div class="group"><h2>${t}</h2><div class="list">${ids.map(p => p[0] === '@' ? svcRow(p.slice(1).replace('+1', ''), sat + p.endsWith('+1')) : pageRow(p, id === 'shabbat' ? sat + (p === 'havdalah' ? 1 : 0) : now.heb, id === 'shabbat' ? onOf(p) : now.cur)).join('')}</div></div>`).join(''));
+}
+const fail = () => `<div class="wait"><p>The text did not load. Check your connection.</p><button class="btn" data-retry>Try again</button></div>`;
+
+/* ---------- Reader ---------- */
+// ctx: {kind:'svc'|'one'|'ps', svc, abs, on, ids, i, nus}
+function openService(svc, abs, at, n, y) {
+  const ids = Service.pages(abs, svc, opt());
+  let i = !at ? 0 : ids[n] && ids[n].id === at ? n : ids.findIndex(x => x.id === at);
+  i = Math.max(0, i);
+  ctx = { kind: 'svc', svc, abs, on: svc, ids, i, to: at && ids[i].id === at ? { i, y: y || 0 } : null };
+  go({ name: 'read' });
+}
+function openPage(id, abs, on, nus) {
+  const now = clock();
+  ctx = { kind: 'one', abs: abs || now.heb, on: on || now.cur, ids: [{ id }], i: 0, nus };
+  go({ name: 'read' });
+}
+function openPsalm(n) {
+  ctx = { kind: 'ps', ids: Array.from({ length: 150 }, (_, i) => ({ id: 'ps:' + (i + 1) })), i: n - 1 };
+  go({ name: 'read' });
+}
+const psTitle = n => [`Psalm ${n}`, `תהלים ${Cal.letters(n)}`];
+const MACHZOR = { t: 'The Machzor', h: 'מַחֲזוֹר', i: [] };
+function titleOf(b, id) {
+  if (id.startsWith('ps:')) return psTitle(+id.slice(3));
+  const p = id === 'machzor' ? MACHZOR : b.pages[id];
+  return [p.t, p.h];
+}
+// The part of the service a page belongs to. A Kedushah or half Kaddish goes with whatever it follows.
+function partOf(me, i) {
+  const id = me.ids[i].id;
+  if (i && /^kedusha|^halfkad/.test(id)) return partOf(me, i - 1);
+  const p = PART_OF[id] || 'close';
+  if (id === 'torahreturn' && PART_OF[me.ids[i - 1].id] === 'close') return 'close';
+  return p === 'welcome' && !Cal.day(me.abs, set.isr).shab ? 'open' : p;
+}
+const isWeekAmidah = id => /^amida-(sh|mi|ar)$/.test(id);
+let watch = null;
+async function drawReader() {
+  const me = ctx, nus = me.nus || set.nusach, ps = me.kind === 'ps', svc = me.kind === 'svc';
+  view.innerHTML = '<div class="wait"><p>Opening the page…</p></div>';
+  view.scrollTop = 0;
+  let b;
+  try { b = await book(ps ? 'psalms' : nus); } catch { if (route.name === 'read' && ctx === me) view.innerHTML = `<div class="wrap">${head('Siddur', '', 1)}${fail()}</div>`; return; }
+  if (route.name !== 'read' || ctx !== me) return;
+  me.out = [];
+  const name = svc ? serviceTitle(me.svc, me.abs) : ps ? 'Psalms' : 'Library';
+  const section = (i, tag) => {
+    const cur = me.ids[i], id = cur.id, [t, h] = titleOf(b, id), o = { i, id, t, h, subs: [], part: svc ? partOf(me, i) : '' };
+    me.out.push(o);
+    const body = ps ? (set.notes ? `<p class="note">${PSALM_NOTES[i]}</p>` : '') + psalmBody(b[i]) : id === 'machzor' ? machzorBody(me) : pageBody(b, b.pages[id], cur, me, o, svc ? 'h4' : 'h2');
+    return `<section class="sec" id="s${i}"><header class="title"><${tag}>${t}</${tag}><p lang="he">${h}</p><div class="rule"></div>${b.pages && b.pages[id] && b.pages[id].o ? '<span class="chip">Optional</span>' : ''}</header>${body}</section>`;
+  };
+  let body = '';
+  if (svc) {
+    const seen = new Set(), day = Cal.day(me.abs, set.isr);
+    const intro = me.svc === 'maariv' && day.shab ? 'kabshab' : me.svc === 'shacharit' && day.shab ? 'shabshacharit' : me.svc;
+    const other = clock().days[me.svc] !== me.abs;
+    body = `<header class="intro">${Arch.small(me.svc, Cal.fromAbs(me.abs).d)}<h1>${name}</h1><p lang="he">${Translit.display(Service.NAMES[me.svc][1], set.nekudot)}</p>${other ? `<p class="when">For ${longDate(me.svc === 'maariv' ? me.abs - 1 : me.abs)}</p>` : ''}${set.notes ? `<p class="note">${INTRO[intro]}</p>` : ''}</header>`;
+    for (let i = 0; i < me.ids.length;) {
+      const p = partOf(me, i), P = PARTS[p];
+      let inner = '', first = i;
+      while (i < me.ids.length && partOf(me, i) === p) inner += section(i++, 'h3');
+      body += `<div class="part c-${P.c}" data-first="${first}"><header class="band"><h2>${P.t}</h2><p lang="he">${Translit.display(P.h + (isWeekAmidah(me.ids[first].id) ? ' · שְׁמוֹנֶה עֶשְׂרֵה' : ''), set.nekudot)}</p>${set.notes && !seen.has(p) ? `<p class="note">${P.n}</p>` : ''}</header><div class="page">${inner}</div></div>`;
+      seen.add(p);
+    }
+  } else body = `<div class="part"><div class="page">${section(me.i, 'h1')}</div></div>`;
+  const has = ps || svc || me.out[0].subs.length > 1;
+  const nb = (j, cls, word, icon) => me.ids[j] ? `<button class="${cls}" data-step="${j}">${cls === 'prev' ? ic(icon) : ''}<span><small>${word}</small><b>${titleOf(b, me.ids[j].id)[0]}</b></span>${cls === 'next' ? ic(icon) : ''}</button>` : `<button class="none" tabindex="-1" aria-hidden="true"></button>`;
+  const end = `<button class="next" data-done><span><small>${svc ? 'Finished' : 'Done'}</small><b>${svc ? 'Back to Today' : 'Back to Library'}</b></span>${ic(I.right)}</button>`;
+  view.innerHTML = `<div class="reader ${set.nekudot ? '' : 'nonik'} ${set.minyan === 'follow' ? 'follow' : ''}" style="--size:${set.size}">
+    <div class="unfocus"><button class="icon" data-focus aria-label="Leave focus mode">${ic(I.close)}</button></div>
+    <header class="bar"><div class="in"><span><button class="icon" data-back aria-label="Back">${ic(I.left)}</button><button class="icon" data-focus aria-label="Focus mode">${ic(I.focus)}</button></span>
+      <div class="where"><b>${esc(name)}</b><span></span></div>
+      <span><button class="icon" data-bookmark aria-label="Bookmark this prayer" aria-pressed="false">${ic(I.mark)}</button>${has ? `<button class="icon jump" data-contents aria-label="Jump to a part" aria-haspopup="dialog">${ic(I.jump)}</button>` : ''}</span></div>
+      <div class="track" aria-hidden="true"><i></i><i></i></div></header>
+    ${body}
+    <nav class="step" aria-label="Pages">${ps ? nb(me.i - 1, 'prev', 'Previous', I.left) + (me.ids[me.i + 1] ? nb(me.i + 1, 'next', 'Next', I.right) : end) : end}</nav></div>`;
+  me.at = -1;
+  const settle = () => { if (route.name === 'read' && ctx === me) { measure(); if (me.to) land(me.to); else where(); } };
+  settle();
+  if (watch) watch.disconnect();
+  watch = new ResizeObserver(() => { if (route.name === 'read' && ctx === me) { measure(); progress(); } });
+  watch.observe(view.firstElementChild);
+  // Type that arrives late moves the lines, so settle on the same place again unless the reader has moved
+  const y = view.scrollTop;
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (Math.abs(view.scrollTop - y) < 3) settle(); });
+}
+const barHeight = () => { const q = view.querySelector(focus ? '.unfocus' : '.bar'); return q ? q.offsetHeight : 0; };
+const topOf = el => el.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
+// Where each prayer starts, and the colored line that shows how far along you are
+function measure() {
+  const me = ctx, bar = barHeight(), room = Math.max(1, view.scrollHeight - view.clientHeight);
+  // The first prayer of a part starts with the part's colored heading
+  me.tops = [...view.querySelectorAll('.sec')].map(q => topOf(me.kind === 'svc' && !q.previousElementSibling ? q.closest('.part') : q));
+  const stops = [], parts = [...view.querySelectorAll('.part[data-first]')];
+  parts.forEach((p, i) => {
+    const c = `var(--${PARTS[me.out[+p.dataset.first].part].c})`, at = q => (100 * Math.min(1, Math.max(0, (topOf(q) - bar) / room))).toFixed(2) + '%';
+    stops.push(`${c} ${i ? at(p) : '0%'} ${parts[i + 1] ? at(parts[i + 1]) : '100%'}`);
+  });
+  view.querySelector('.track').style.setProperty('--parts', stops.length ? `linear-gradient(90deg, ${stops.join(', ')})` : 'var(--gold)');
+}
+function land({ i, y = 0, sub }) {
+  const el = sub === undefined ? null : view.querySelector(`#s${i}-${sub}`);
+  const to = el ? topOf(el) : ctx.kind === 'svc' ? ctx.tops[i] : 0;
+  view.scrollTop = Math.max(0, to - barHeight() + (y || -10));
+  where();
+}
+function jump(i, sub) { ctx.to = null; measure(); land({ i, sub }); savePos(); }
+// Which prayer is under the reader's eyes now
+function where() {
+  const me = ctx, title = view.querySelector('.where span');
+  if (!title || !me.tops) return;
+  progress();
+  let i = me.i;
+  if (me.kind === 'svc') { const y = view.scrollTop + barHeight() + 60; i = 0; while (i + 1 < me.tops.length && me.tops[i + 1] <= y) i++; }
+  const before = me.kind === 'svc' && me.tops[0] > view.scrollTop + barHeight() + 60, at = before ? 'intro' : i;
+  if (at === me.at) return;
+  me.at = at;
+  me.i = i;
+  const o = me.kind === 'svc' ? me.out[i] : me.out[0];
+  title.textContent = before ? '' : o.t;
+  view.querySelector('[data-bookmark]').setAttribute('aria-pressed', S.marks.some(m => m.id === o.id && (me.kind === 'ps' || m.nus === (me.nus || set.nusach))));
+}
+function savePos() {
+  const me = ctx;
+  if (!me || me.kind !== 'svc' || !me.tops || clock().days[me.svc] !== me.abs) return;
+  S.last = { kind: 'svc', svc: me.svc, abs: me.abs, id: me.ids[me.i].id, i: me.i, t: me.out[me.i].t, y: Math.max(0, Math.round(view.scrollTop + barHeight() - me.tops[me.i])), at: Date.now() };
+  savePlace();
+}
+function toggleFocus() {
+  // Hold on to the line being read while the notes around it come and go
+  const y0 = view.getBoundingClientRect().top + barHeight();
+  const el = [...view.querySelectorAll('.ph, .para > p, .sec')].find(q => !q.matches('.sec') && q.getBoundingClientRect().bottom > y0 + 4), was = el ? el.getBoundingClientRect().top - y0 : 0;
+  const top = view.scrollTop < 40;
+  focus = !focus;
+  document.body.classList.toggle('focus', focus);
+  if (el && !top) view.scrollTop += el.getBoundingClientRect().top - (view.getBoundingClientRect().top + barHeight()) - was;
+  measure();
+  where();
+}
+const clean = s => s.replace(/\s+/g, ' ').trim();
+const joinHe = L => {
+  // A lone letter such as "ve" or "ha" belongs to the next word
+  let out = '';
+  for (const w of L) out += (/(^| )[וּהשבלכמ][\u0591-\u05c7]*$/.test(out) ? '' : out && !out.endsWith('\u05be') ? ' ' : '') + w;
+  return out;
+};
+const joinEn = L => clean(L.join(' ')).replace(/ ([,.;:!?])/g, '$1');
+function lines(ps) {
+  const tl = set.translit, en = set.english;
+  if (set.interlinear && (tl || en)) return `<div class="inter">${ps.map(([h, e]) => `<span class="ph${h.length > 90 ? ' long' : ''}"><span class="he" lang="he">${esc(Translit.display(h, set.nekudot))}</span>${tl ? `<span class="tl">${esc(Translit.phrase(h))}</span>` : ''}${en ? `<span class="en">${esc(e)}</span>` : ''}</span>`).join('')}</div>`;
+  return `<p class="he" lang="he">${esc(Translit.display(joinHe(ps.map(x => x[0])), set.nekudot))}</p>${tl ? `<p class="tl">${esc(ps.map(x => Translit.phrase(x[0])).join(' '))}</p>` : ''}${en ? `<p class="en">${esc(joinEn(ps.map(x => x[1])))}</p>` : ''}`;
+}
+const WHO = { L: 'Leader', C: 'Congregation', A: 'All' };
+function pageBody(b, p, cur, me, o_, tag) {
+  const svc = /^musaf|kedusha-mus/.test(cur.id) ? 'musaf' : me.on;
+  const o = Cal.flags(me.abs, svc, opt());
+  const out = [];
+  if (set.minyan === 'follow' && me.kind === 'svc' && FOLLOW[cur.id]) out.push(`<div class="cue">${ic(I.people)}<p>${FOLLOW[cur.id]}</p></div>`);
+  if (set.notes && NOTES[cur.id]) out.push(`<p class="note">${NOTES[cur.id]}</p>`);
+  const items = p.i.filter(i => Cal.test(i.c, o));
+  for (let n = 0; n < items.length; n++) {
+    const i = items[n];
+    if (cur.cut && i.hd === 'The priestly blessing') break;
+    if (i.hd) {
+      const nx = items[n + 1];
+      if (!nx || nx.hd) continue; // nothing to say under this heading today
+      const note = SUBS[`${cur.id}|${i.hd}`] || SUBS[i.hd];
+      out.push(`<div class="sub" id="s${o_.i}-${o_.subs.length}"><${tag}>${esc(i.hd)}</${tag}>${i.hh ? `<p lang="he">${esc(i.hh)}</p>` : ''}</div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
+      o_.subs.push(i.hd);
+    } else if (i.r) { if (set.notes) out.push(`<p class="rub">${esc(i.r)}</p>`); }
+    else if (i.omer) out.push(omerBody(b, me));
+    else {
+      // In the zimun the words for ten are always there, in brackets
+      const zimun = cur.id === 'bentch' && i.s;
+      const ps = i.p.filter(x => (zimun && x[2] === 'min') || Cal.test(x[2], o)).map(x => zimun && x[2] === 'min' ? [`(${x[0]})`, `(${x[1]})`] : x);
+      if (!ps.length) continue;
+      out.push(i.s ? `<div class="para spoken ${i.s}"><span class="who">${WHO[i.s]}</span>${lines(ps)}</div>` : `<div class="para">${lines(ps)}</div>`);
+    }
+  }
+  return out.join('');
+}
+function omerBody(b, me) {
+  const n = Cal.day(me.abs, set.isr).omer;
+  if (!n) {
+    let a = me.abs;
+    while (Cal.day(a, set.isr).omer !== 1) a++;
+    return `<p class="rub">The next count begins on the evening of ${longDate(a - 1)}.</p>`;
+  }
+  const w = Math.floor(n / 7), d = n % 7, s = (k, u) => `${k} ${u}${k === 1 ? '' : 's'}`;
+  const en = `Today is ${s(n, 'day')}${w ? `, which is ${s(w, 'week')}${d ? ` and ${s(d, 'day')}` : ''}` : ''}, of the Omer.`;
+  return `<div class="sub"><h2>Day ${n}</h2></div><div class="para">${lines([[b.omer[n - 1], en]])}</div>`;
+}
+function machzorBody(me) {
+  const f = Cal.day(me.abs, set.isr), n = f.rh ? 'Rosh Hashanah' : 'Yom Kippur';
+  return `<p class="note">For ${n} the Amidah${me.on === 'maariv' ? '' : ', Musaf'} and the special poems come from a machzor, the High Holiday prayer book. They are not in this app. Synagogues have copies to borrow. When you have finished them there, carry on here with the next page.</p>`;
+}
+function psalmBody(vs) {
+  return vs.map(([h, e], i) => `<div class="verse"><div><p class="he" lang="he">${esc(Translit.display(h, set.nekudot))}</p>${set.translit ? `<p class="tl">${esc(Translit.phrase(h.replace('׃', '.')))}</p>` : ''}${set.english ? `<p class="en">${esc(e)}</p>` : ''}</div><span class="n" aria-hidden="true">${Cal.letters(i + 1).replace(/[׳״]/, '')}</span></div>`).join('').replaceAll('<div class="verse"><div>', '<div class="verse"><div class="para" style="margin:0">');
+}
+function progress() {
+  const bar = view.querySelector('.track i + i');
+  if (!bar || !ctx) return;
+  const room = view.scrollHeight - view.clientHeight, part = room > 4 ? Math.min(1, view.scrollTop / room) : 1;
+  bar.style.clipPath = `inset(0 ${(100 - 100 * Math.max(.01, part)).toFixed(2)}% 0 0)`;
+}
+let scrollTimer, frame = 0;
+view.addEventListener('scroll', () => {
+  if (route.name !== 'read' || !ctx || !ctx.tops) return;
+  if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (route.name === 'read' && ctx) where(); });
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => { if (route.name === 'read') { where(); savePos(); } }, 400);
+}, { passive: true });
+function step(j) {
+  ctx = { ...ctx, i: j, to: null, tops: null };
+  render();
+  view.focus({ preventScroll: true });
+}
+/* The little menu at the top right: every part in its color */
+function contents() {
+  const me = ctx, svc = me.kind === 'svc';
+  let body;
+  if (me.kind === 'ps') body = `<div class="grid">${me.ids.map((x, i) => `<button data-step="${i}" ${i === me.i ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>`;
+  else if (!svc) body = me.out[0].subs.map((s, k) => `<button class="ls" data-jump="${me.out[0].i}" data-sub="${k}">${esc(s)}</button>`).join('');
+  else {
+    const runs = [];
+    me.out.forEach(o => { const l = runs[runs.length - 1]; l && l.part === o.part ? l.list.push(o) : runs.push({ part: o.part, list: [o] }); });
+    body = runs.map(({ part, list }, r) => {
+      const P = PARTS[part], here = list.some(o => o.i === me.i), am = list.some(o => isWeekAmidah(o.id));
+      const more = list.length > 1 || list[0].subs.length > 1;
+      return `<div class="lp c-${P.c}"><div class="lh"><button data-jump="${list[0].i}" ${here ? 'aria-current="true"' : ''}><i class="dot"></i><span><b>${P.t}</b>${am ? `<small>${AMIDAH_NAME}</small>` : !more && list[0].t !== P.t ? `<small>${list[0].t}</small>` : ''}</span></button>${more ? `<button class="icon" data-open="${r}" aria-expanded="false" aria-controls="lg${r}" aria-label="Show what is in ${P.t}">${ic(I.down)}</button>` : ''}</div>
+        <div class="lb" id="lg${r}" hidden>${list.map(o => `<button class="ls" data-jump="${o.i}" ${o.i === me.i ? 'aria-current="true"' : ''}>${o.t}</button>${o.subs.length > 1 ? `<div class="chips">${o.subs.map((s, k) => `<button data-jump="${o.i}" data-sub="${k}">${esc(s)}</button>`).join('')}</div>` : ''}`).join('')}</div></div>`;
+    }).join('');
+  }
+  sheet.innerHTML = `<div class="sheet-head"><h2 id="sheet-title">${me.kind === 'ps' ? 'Go to a psalm' : 'Jump to'}</h2><button class="icon" data-close aria-label="Close">${ic(I.close)}</button></div><div class="sheet-body">${body}</div>`;
+  sheet.showModal();
+  const c = sheet.querySelector('.ls[aria-current], .grid [aria-current]');
+  if (c) c.scrollIntoView({ block: 'nearest' });
+}
+sheet.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (e.target === sheet || (b && 'close' in b.dataset)) return sheet.close();
+  if (!b) return;
+  const d = b.dataset;
+  if (d.step) { sheet.close(); step(+d.step); }
+  else if (d.open) { const l = document.getElementById('lg' + d.open), was = l.hidden;
+    sheet.querySelectorAll('.lb').forEach(q => { q.hidden = true; });
+    sheet.querySelectorAll('[data-open]').forEach(q => q.setAttribute('aria-expanded', 'false'));
+    l.hidden = !was;
+    b.setAttribute('aria-expanded', was);
+    if (was) b.closest('.lp').scrollIntoView({ block: l.offsetHeight > 300 ? 'start' : 'nearest' });
+  }
+  else if (d.jump) { sheet.close(); jump(+d.jump, d.sub === undefined ? undefined : +d.sub); }
+});
+let toastTimer;
+function toast(t) {
+  toastEl.textContent = t;
+  toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1800);
+}
+function bookmark(btn) {
+  const id = ctx.ids[ctx.i].id, nus = ctx.nus || set.nusach, ps = ctx.kind === 'ps';
+  if (id === 'machzor') return;
+  const k = S.marks.findIndex(m => m.id === id && (ps || m.nus === nus));
+  S.gone = S.gone || [];
+  if (k >= 0) {
+    const key = markId(S.marks[k]);
+    S.marks.splice(k, 1);
+    S.gone.push(key);
+    push(key, null);
+  } else {
+    const [t, h] = titleOf(books[ps ? 'psalms' : nus], id), m = { id, nus, t, h, at: Date.now() };
+    S.marks.push(m);
+    S.gone = S.gone.filter(q => q !== markId(m));
+    push(markId(m), m);
+  }
+  store();
+  btn.setAttribute('aria-pressed', k < 0);
+  toast(k < 0 ? 'Saved to Bookmarks' : 'Removed from Bookmarks');
+}
+
+/* ---------- Settings ---------- */
+const seg = (key, list, val = set[key]) => `<div class="seg" role="radiogroup" aria-label="${key}">${list.map(([v, t]) => `<button role="radio" data-set="${key}" data-v="${v}" aria-checked="${String(val) === v}">${t}</button>`).join('')}</div>`;
+const sw = (key, t, s) => `<div class="set" style="padding-top:0;padding-bottom:0"><button class="sw" role="switch" data-sw="${key}" aria-checked="${!!set[key]}"><span style="padding:12px 0"><b style="font-weight:500;font-size:18px">${t}</b><small>${s}</small></span><i></i></button></div>`;
+const MIN = { alone: 'Leaves out what needs ten people: Kaddish, Barchu, Kedushah and the Torah reading.', with: 'Adds Kaddish, Barchu, Kedushah and the Torah reading.', follow: 'For when you are still finding your way. Adds the same prayers, says what the leader is doing, and marks the lines you answer.' };
+function drawSettings() {
+  const now = clock(), c = Cal.civil(now.abs), iso = `${c.y}-${String(c.m).padStart(2, '0')}-${String(c.d).padStart(2, '0')}`;
+  const pair = [['שְׁמַע יִשְׂרָאֵל', 'Hear, Israel:'], ['יְהֹוָה אֱלֹהֵֽינוּ', 'Adonai is our God,'], ['יְהֹוָה אֶחָד׃', 'Adonai is One.']];
+  view.innerHTML = `<div class="wrap">${head('Settings', 'הַגְדָּרוֹת')}
+  <section class="group"><h2>Prayer</h2><div class="list">
+    <div class="set"><b>Nusach</b>${seg('nusach', [['ash', 'Ashkenaz'], ['em', 'Sephardi / Edot HaMizrach']])}<small>Each has its own words and its own order.</small></div>
+    <div class="set"><b>How you are praying</b>${seg('minyan', [['alone', 'Alone'], ['with', 'With a minyan'], ['follow', 'Following a minyan']])}<small>${MIN[set.minyan]}</small></div></div></section>
+  <section class="group"><h2>Text</h2><div class="list">
+    ${sw('interlinear', 'Interlinear', 'The meaning sits under each Hebrew phrase')}${sw('english', 'English', 'Translation')}${sw('translit', 'Transliteration', 'Hebrew in English letters, modern pronunciation')}${sw('nekudot', 'Nekudot', 'Hebrew vowel marks')}${sw('notes', 'Explanations', 'What each prayer is, and when to stand or bow')}
+    <div class="set"><b id="sz">Text size</b><div class="sizer"><span class="serif" style="font-size:18px" aria-hidden="true">א</span><input type="range" min="0.8" max="1.6" step="0.1" value="${set.size}" data-size aria-labelledby="sz"><span class="serif" style="font-size:32px" aria-hidden="true">א</span></div></div>
+    <div class="sample ${set.nekudot ? '' : 'nonik'}" style="--size:${set.size}"><div class="para">${lines(pair)}</div></div></div></section>
+  <section class="group"><h2>Calendar</h2><div class="list">
+    <div class="set"><b>Date</b>${seg('cal', [['auto', 'Automatic'], ['manual', 'Manual']])}${set.cal === 'manual' ? `<input type="date" min="1900-01-01" max="2199-12-31" value="${iso}" data-date aria-label="Date">` : ''}<small style="margin-top:9px"><span lang="he" style="font-size:18px">${Cal.hebrewDate(now.day)}</span> · ${Cal.englishDate(now.day)}</small></div>
+    <div class="set"><b>After sunset</b>${seg('after', [['auto', 'Automatic'], ['no', 'Not yet'], ['yes', 'Yes']])}<small>The Hebrew day begins at sunset${now.sun.rough ? '' : `, about ${hhmm(now.sun.set)} today. This is estimated from your time zone, so for exact times use a local calendar`}. Your choice here resets at midnight.</small></div>
+    <div class="set"><b>Place</b>${seg('isr', [['true', 'Israel'], ['false', 'Diaspora']])}<small>Sets the length of festivals, the prayer for rain and the Torah portion.</small></div></div></section>
+  <section class="group"><h2>Appearance</h2><div class="list"><div class="set">${seg('theme', [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]).replace('margin-top', '')}</div></div></section>
+  <section class="group"><h2>About</h2><div class="list"><div class="set about">
+    <p>Customs differ. When your synagogue or teacher does something else, follow them. The order, conditions and explanations here have not been reviewed by a rabbi.</p>
+    <p>Not included: the Rosh Hashanah and Yom Kippur Amidah and Musaf, Selichot, Kinot, Hoshanot and Torah readings.</p>
+    <p>Pages contain God’s name in Hebrew. Treat a printed copy with respect.</p>
+    <p>Texts come from <a href="https://www.sefaria.org">Sefaria</a>. Ashkenaz: the Metsudah Siddur, Hebrew and English by Rabbi Avrohom Davis, 1981 (CC BY), and the Daat Siddur (public domain). Edot HaMizrach: the Shaliehsaboo edition (CC0). Psalms: Tanach with Nikkud and the JPS 1917 translation (public domain).</p>
+    <p>Changes made here: the Metsudah English is matched to the Hebrew phrase by phrase and lightly edited (“Adonai”, “Amen”, “Shabbat”), and is also used for Edot HaMizrach. Phrases it does not cover, the Kaddish, the explanations and the transliteration were made for this app.</p></div></div></section></div>`;
+}
+view.addEventListener('input', e => {
+  if (e.target.matches('[data-size]')) {
+    set.size = +e.target.value;
+    view.querySelector('.sample').style.setProperty('--size', set.size);
+    saveSettings();
+  }
+});
+view.addEventListener('change', e => {
+  if (e.target.matches('[data-date]') && e.target.value) { set.date = e.target.value; saveSettings(); render(true); }
+});
+function theme() {
+  const r = document.documentElement;
+  if (set.theme === 'auto') { if (r.dataset.mine) { delete r.dataset.theme; delete r.dataset.mine; } }
+  else { r.dataset.theme = set.theme; r.dataset.mine = '1'; }
+}
+
+/* ---------- Taps ---------- */
+view.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if ('back' in d) back();
+  else if (d.svc) openService(d.svc, d.abs ? +d.abs : clock().days[d.svc]);
+  else if ('continue' in d) {
+    const now = clock(), l = lastInfo(now);
+    if (l) openService(l.svc, l.abs, l.id, l.i, l.y);
+    else openService(now.cur, now.days[now.cur]);
+  } else if (d.shelf) go({ name: 'shelf', id: d.shelf });
+  else if (d.page) openPage(d.page, +d.abs || 0, d.on);
+  else if (d.psalm) openPsalm(+d.psalm);
+  else if (d.mark) {
+    const m = S.marks.find(q => markId(q) === d.mark);
+    if (m) m.id.startsWith('ps:') ? openPsalm(+m.id.slice(3)) : openPage(m.id, 0, '', m.nus);
+  } else if (d.step) step(+d.step);
+  else if ('done' in d) { focus = false; trail = []; go({ name: ctx.kind === 'svc' ? 'today' : 'library' }); }
+  else if ('contents' in d) contents();
+  else if ('bookmark' in d) bookmark(b);
+  else if ('focus' in d) toggleFocus();
+  else if ('retry' in d) render();
+  else if (d.sw) { set[d.sw] = !set[d.sw]; saveSettings(); again(`[data-sw="${d.sw}"]`); }
+  else if (d.set) {
+    set[d.set] = d.v === 'true' ? true : d.v === 'false' ? false : d.v;
+    if (d.set === 'cal' && d.v === 'manual' && !set.date) { const c = Cal.civil(clock().abs); set.date = `${c.y}-${String(c.m).padStart(2, '0')}-${String(c.d).padStart(2, '0')}`; }
+    if (d.set === 'cal' && d.v === 'auto') set.date = '';
+    if (d.set === 'after') { const t = new Date(); set.afterDay = d.v === 'auto' ? 0 : Cal.absOf(t.getFullYear(), t.getMonth() + 1, t.getDate()); }
+    saveSettings();
+    theme();
+    again(`[data-set="${d.set}"][data-v="${d.v}"]`);
+  }
+});
+function again(sel) { render(true); const q = view.querySelector(sel); if (q) q.focus({ preventScroll: true }); }
+addEventListener('keydown', e => {
+  if (route.name !== 'read' || sheet.open || !ctx || e.target.matches('input')) return;
+  const go1 = ctx.kind === 'svc' ? jump : step;
+  if (e.key === 'ArrowRight' && ctx.ids[ctx.i + 1]) go1(ctx.i + 1);
+  if (e.key === 'ArrowLeft' && ctx.i > 0) go1(ctx.i - 1);
+  if (e.key === 'Escape') { if (focus) toggleFocus(); else back(); }
+});
+// Keep the day right when the page is left open
+let shown = '';
+const tick = () => { const n = clock(), k = n.cur + n.heb + set.isr; if (k !== shown && route.name === 'today') { shown = k; render(true); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+setInterval(tick, 60000);
+
+theme();
+if (TOP[location.hash.slice(1)]) route = { name: location.hash.slice(1) };
+render();
+try { history.replaceState({ r: route }, '', '#' + route.name); } catch { /* framed page without history */ }
+connect();
+// As an ordinary website the whole book is kept on the phone, so it opens without a connection
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => { /* works online */ });
+}
