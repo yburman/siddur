@@ -105,7 +105,7 @@ var Translit = (function () {
   }
   function phrase(t) {
     return t.split(/\s+/).map(tok => {
-      const parts = tok.split('\u05be').map(p => word(p));
+      const parts = tok.split('\u05be').map(p => p.split('/').map(q => word(q)).join('/')); // a slash is a choice: son/daughter
       const end = tok.match(/[.,;:?!]+$/);
       return parts.filter(Boolean).join('-') + (end ? end[0].replace(/:/g, '.') : '');
     }).filter(Boolean).join(' ');

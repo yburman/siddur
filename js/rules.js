@@ -140,7 +140,7 @@ var RULES = (() => {
   put('simanim', { n: 'opt', p: 'At the table', v: 'Aloud', a: 'A custom you can keep alone.', s: '583:1' });
   put('havdalah havdalahyt', { n: 'all', p: 'Stand', em: { p: 'Sit' }, v: 'One person aloud', d: ['The order is wine, spices, fire, separation.', 'Do not eat or work before it. If you must work, say “Baruch hamavdil bein kodesh lechol” first.'], a: 'You say it for yourself.', s: '296:1 296:6 299:10' });
   put('chanlight', { n: 'all', p: 'Stand', v: 'Aloud', d: ['Light at nightfall. On Friday, light before the Shabbat candles.', 'Start with the newest candle.'], a: 'Each home lights.', s: '676:1 679:1' });
-  put('bentch', { n: 'all', p: 'Sit', v: 'Quietly, or one aloud', d: ['Say it where you ate.', 'With three who ate bread together, begin with the zimun. With ten, God’s name is added to it.'], a: 'You say all of it and leave out the zimun.', s: '184:1 192:1' });
+  put('bentch', { n: 'all', p: 'Sit', v: 'Quietly, or one aloud', d: ['Say it where you ate.', 'With three who ate bread together, begin with the zimun: tap Yes at the top. With ten, God’s name is added to it.'], a: 'You say all of it and leave out the zimun.', s: '184:1 192:1' });
   put('almichya borei food sights mitzvot travel asher', { n: 'all', p: 'Any', v: 'Quietly', a: 'The same, alone or with others.' });
   put('bedtime', { n: 'all', p: 'In or by your bed', v: 'Quietly', d: ['Say HaMapil close to sleep, and do not talk after it.'], a: 'Said alone.', s: '239:1' });
   put('levana', { n: 'opt', p: 'Stand outdoors', v: 'Aloud', d: ['Best said with others after Shabbat ends, but one person may say it.'], a: 'You may say it alone, without Kaddish.', s: '426:1 426:2' });

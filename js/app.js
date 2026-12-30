@@ -407,7 +407,9 @@ function measure() {
 }
 function land({ i, y = 0, sub }) {
   const el = sub === undefined ? null : view.querySelector(`#s${i}-${sub}`);
-  const to = el ? topOf(el) : ctx.kind === 'svc' ? ctx.tops[i] : 0;
+  const fold = el && el.closest('.zimun');
+  if (fold) fold.open = true;
+  const to = el ? topOf(fold || el) : ctx.kind === 'svc' ? ctx.tops[i] : 0;
   view.scrollTop = Math.max(0, to - barHeight() + (y || -10));
   where();
 }
@@ -454,15 +456,26 @@ const joinHe = L => {
   return out;
 };
 const joinEn = L => clean(L.join(' ')).replace(/ ([,.;:!?])/g, '$1');
+// A phrase without Hebrew is a blank, such as [insert name]. It shows even when English is off.
+const blank = e => `<bdi class="put" dir="ltr">${esc(e)}</bdi>`;
+function runOf(ps) {
+  const out = [];
+  let he = [];
+  const flush = () => { if (he.length) out.push(esc(Translit.display(joinHe(he), set.nekudot))); he = []; };
+  for (const [h, e] of ps) h ? he.push(h) : (flush(), out.push(blank(e)));
+  flush();
+  return out.join(' ');
+}
 function lines(ps) {
   const tl = set.translit, en = set.english;
-  if (set.interlinear && (tl || en)) return `<div class="inter">${ps.map(([h, e]) => `<span class="ph${h.length > 90 ? ' long' : ''}"><span class="he" lang="he">${esc(Translit.display(h, set.nekudot))}</span>${tl ? `<span class="tl">${esc(Translit.phrase(h))}</span>` : ''}${en ? `<span class="en">${esc(e)}</span>` : ''}</span>`).join('')}</div>`;
-  return `<p class="he" lang="he">${esc(Translit.display(joinHe(ps.map(x => x[0])), set.nekudot))}</p>${tl ? `<p class="tl">${esc(ps.map(x => Translit.phrase(x[0])).join(' '))}</p>` : ''}${en ? `<p class="en">${esc(joinEn(ps.map(x => x[1])))}</p>` : ''}`;
+  if (set.interlinear && (tl || en)) return `<div class="inter">${ps.map(([h, e]) => !h ? `<span class="ph fill">${blank(e)}</span>` : `<span class="ph${h.length > 90 ? ' long' : ''}"><span class="he" lang="he">${esc(Translit.display(h, set.nekudot))}</span>${tl ? `<span class="tl">${esc(Translit.phrase(h))}</span>` : ''}${en ? `<span class="en">${esc(e)}</span>` : ''}</span>`).join('')}</div>`;
+  return `<p class="he" lang="he">${runOf(ps)}</p>${tl ? `<p class="tl">${esc(ps.map(x => x[0] ? Translit.phrase(x[0]) : x[1]).join(' '))}</p>` : ''}${en ? `<p class="en">${esc(joinEn(ps.map(x => x[1])))}</p>` : ''}`;
 }
 const WHO = { L: 'Leader', C: 'Congregation', A: 'All' };
 function pageBody(b, p, cur, me, o_, tag) {
   const svc = me.kind === 'svc' ? (Service.inMusaf(me.ids, o_.i) ? 'musaf' : me.on) : /^musaf|kedusha-mus/.test(cur.id) ? 'musaf' : me.on;
   const o = { ...Cal.flags(me.abs, svc, opt()), ...cur.f };
+  let zim = false; // inside the zimun, which folds away
   const out = [], gone = [], ten = set.guide && set.minyan === 'alone' ? { ...o, min: true, alone: false } : null;
   if (set.minyan === 'follow' && me.kind === 'svc' && FOLLOW[cur.id]) out.push(`<div class="cue">${ic(I.people)}<p>${FOLLOW[cur.id]}</p></div>`);
   if (set.notes && NOTES[cur.id]) out.push(`<p class="note">${NOTES[cur.id]}</p>`);
@@ -476,6 +489,7 @@ function pageBody(b, p, cur, me, o_, tag) {
   const cues = rule ? (POSES[nus][cur.id] || []).filter(c => Cal.test(c.c, o)) : [];
   const cue = c => { cues.splice(cues.indexOf(c), 1); if (c.to !== 'b') me.pose = c.to; return poseLine(c.to, c.say); };
   if (rule || me.sp) out.push(howTo(cur.id, nus, me));
+  if (cur.id === 'bentch') out.push(zimunAsk(me));
   if (cur.id === 'newmonth') out.push(monthBody(me));
   if (/^(torah|torahshab|torahmi|haftarah|megillah)$/.test(cur.id)) out.push(readingBody(me, cur.id));
   let items = p.i.filter(i => Cal.test(i.c, o));
@@ -488,6 +502,13 @@ function pageBody(b, p, cur, me, o_, tag) {
       const nx = items[n + 1];
       if (!nx || nx.hd) continue; // nothing to say under this heading today
       const note = SUBS[`${cur.id}|${i.hd}`] || SUBS[i.hd];
+      if (zim) { out.push('</div></details>'); zim = false; }
+      if (cur.id === 'bentch' && i.hd === ZIMUN) {
+        zim = true;
+        out.push(`<details class="zimun" open ${me.zimun ? '' : 'hidden'}><summary><div class="sub" id="s${o_.i}-${o_.subs.length}">${names(tag, esc(i.hd), i.hh ? esc(i.hh) : '')}</div>${ic(I.down)}</summary><div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
+        o_.subs.push([i.hd, i.hh]);
+        continue;
+      }
       out.push(`<div class="sub" id="s${o_.i}-${o_.subs.length}">${names(tag, esc(i.hd), i.hh ? esc(i.hh) : '')}</div>${set.notes && note ? `<p class="note">${note}</p>` : ''}`);
       o_.subs.push([i.hd, i.hh]);
       const c = cues.find(c => c.h === i.hd);
@@ -498,6 +519,7 @@ function pageBody(b, p, cur, me, o_, tag) {
       if (c) out.push(cue(c));
       if (set.notes && !(rule && POSE_SAID.test(i.r))) out.push(`<p class="rub">${esc(i.r)}</p>`); }
     else if (i.omer) out.push(omerBody(b, me));
+    else if (i.a) out.push(`<details class="add"><summary>${esc(i.a)}${ic(I.down)}</summary><div class="para">${lines(i.p)}</div></details>`);
     else {
       // In the zimun the words for ten are always there, in brackets
       const zimun = cur.id === 'bentch' && i.s;
@@ -520,8 +542,20 @@ function pageBody(b, p, cur, me, o_, tag) {
       para(ps.slice(from));
     }
   }
+  if (zim) out.push('</div></details>');
   o_.gone = gone;
   return out.join('');
+}
+/* Birkat Hamazon: the zimun shows only for someone who says they are part of one. Asked afresh at every meal. */
+const ZIMUN = 'The zimun';
+const zimunAsk = me => `<div class="ask"><b id="zq">Are you part of a zimun?</b><div class="seg" role="radiogroup" aria-labelledby="zq">${[['', 'No'], ['1', 'Yes']].map(([v, t]) => `<button role="radio" data-zimun="${v}" aria-checked="${!!me.zimun === !!v}">${t}</button>`).join('')}</div><small>Three or more who ate bread together.</small><button class="link" data-tozimun ${me.zimun ? '' : 'hidden'}>Go to the zimun</button></div>`;
+function setZimun(on) {
+  ctx.zimun = on;
+  view.querySelectorAll('[data-zimun]').forEach(q => q.setAttribute('aria-checked', !!q.dataset.zimun === on));
+  view.querySelector('[data-tozimun]').hidden = !on;
+  const z = view.querySelector('.zimun');
+  z.hidden = !on;
+  z.open = true;
 }
 /* Beginner guidance: small labels under the title, and the details behind a tap */
 const NEED = { all: 'Say it alone too', ten: 'Needs ten', cut: 'Shorter when alone', opt: 'Custom' };
@@ -669,7 +703,7 @@ function contents() {
   const me = ctx, svc = me.kind === 'svc';
   let body;
   if (me.kind === 'ps') body = `<div class="grid">${me.ids.map((x, i) => `<button data-step="${i}" ${i === me.i ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>`;
-  else if (!svc) body = me.out[0].subs.map((s, k) => `<button class="ls" data-jump="${me.out[0].i}" data-sub="${k}">${bothNames(...s)}</button>`).join('');
+  else if (!svc) body = me.out[0].subs.map((s, k) => me.out[0].id === 'bentch' && s[0] === ZIMUN && !me.zimun ? '' : `<button class="ls" data-jump="${me.out[0].i}" data-sub="${k}">${bothNames(...s)}</button>`).join('');
   else {
     const runs = [];
     me.out.forEach(o => { const l = runs[runs.length - 1]; l && l.part === o.part ? l.list.push(o) : runs.push({ part: o.part, list: [o] }); });
@@ -804,6 +838,8 @@ view.addEventListener('click', e => {
   else if (d.mode) openService(ctx.svc, ctx.abs, '', 0, 0, d.mode === modeNow() ? '' : d.mode, true);
   else if ('done' in d) { focus = false; trail = []; go({ name: ctx.kind === 'svc' ? 'today' : 'library' }); }
   else if (d.goto) jump(+d.goto);
+  else if ('zimun' in d) setZimun(!!d.zimun);
+  else if ('tozimun' in d) jump(0, ctx.out[0].subs.findIndex(q => q[0] === ZIMUN));
   else if ('contents' in d) contents();
   else if ('bookmark' in d) bookmark(b);
   else if ('focus' in d) toggleFocus();

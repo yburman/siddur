@@ -166,7 +166,7 @@ var SUBS = {
   'Al Naharot Bavel': 'Psalm 137, the song of those carried off to Babylon. It keeps Jerusalem in mind even at a full table.',
   'Shir Hamaalot': 'Psalm 126, on coming home: “those who sow in tears will reap in joy”. Its glad mood suits a festive table, and it is usually sung together.',
   'Before the blessing': 'Verses that turn a table into something like an altar.',
-  'The zimun': 'An invitation to bless together. When three or more people ate bread together, one invites the others to bless. The leader says a line, everyone answers, and the leader repeats it. With ten or more, add the word in brackets, “our God”. Communities differ on who is counted, so follow your host. If you ate alone or as two, skip to the first blessing.',
+  'The zimun': 'An invitation to bless together. When three or more people ate bread together, one invites the others to bless. The leader says a line, everyone answers, and the leader repeats it. With ten or more, add the word in brackets, “our God”. Communities differ on who is counted, so follow your host.',
   '1. Food': 'Thanks to the One who feeds everyone. Tradition says that Moses wrote it when the manna fell.',
   '2. The Land': 'Thanks for the Land of Israel, for leaving Egypt, and for Torah. On Chanukah and Purim, Al HaNissim is added.',
   '3. Jerusalem': 'Asks for mercy on Jerusalem and on us. Additions for Shabbat, Rosh Chodesh and festivals go here.',
