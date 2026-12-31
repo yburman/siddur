@@ -1,6 +1,6 @@
 // Keeps the whole book on the device. Written by build/swgen.py: run it after any change.
-const VERSION = 'siddur-f3c0387ce5b3';
-const FILES = ["./", "css/siddur.css", "data/ash.json", "data/em.json", "data/psalms.json", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "js/app.js", "js/arch.js", "js/cal.js", "js/guides.js", "js/notes.js", "js/parsha.js", "js/parts.js", "js/poses.js", "js/psalmnotes.js", "js/readings.js", "js/rules.js", "js/service.js", "js/speed.js", "js/translit.js", "js/zones.js", "manifest.webmanifest"];
+const VERSION = 'siddur-a4ef0feec480';
+const FILES = ["./", "css/siddur.css", "data/ash.json", "data/em.json", "data/psalms.json", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "js/app.js", "js/arch.js", "js/cal.js", "js/guides.js", "js/notes.js", "js/parsha.js", "js/parts.js", "js/poses.js", "js/psalmnotes.js", "js/readings.js", "js/rules.js", "js/service.js", "js/speed.js", "js/translit.js", "js/zmanim.js", "js/zones.js", "manifest.webmanifest"];
 self.addEventListener('install', e => {
   // The version in the address keeps a server in between from answering with the files of the version before
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(FILES.map(async f => {
