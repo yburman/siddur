@@ -18,6 +18,8 @@ const I = {
   moon: '<path d="M19 14.500A7.500 7.500 0 1 1 10 5a6 6 0 0 0 9 9.500z"/>',
   down: '<path d="M6 9.500l6 6 6-6"/>',
   jump: '<g stroke="none"><circle cx="5" cy="6.500" r="2" fill="var(--gold)"/><circle cx="5" cy="12" r="2" fill="var(--blue)"/><circle cx="5" cy="17.500" r="2" fill="var(--plum)"/></g><path d="M10.500 6.500H20M10.500 12H20M10.500 17.500H17"/>',
+  sun: '<path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 5.500v3M4.500 10.500l2 1.700M19.500 10.500l-2 1.700M8 21.500h8"/>',
+  pin: '<path d="M12 21c4-4.500 6.500-7.700 6.500-11a6.500 6.500 0 0 0-13 0c0 3.300 2.500 6.500 6.500 11z"/><circle cx="12" cy="10" r="2.300"/>',
   bolt: '<path d="M13 3.500L6 13.500h5.500L11 20.500l7-10h-5.500z"/>',
   stand: '<circle cx="12" cy="4.500" r="2"/><path d="M12 8v7M8.500 11h7M12 15l-2.500 6M12 15l2.500 6"/>', sit: '<circle cx="9" cy="4.500" r="2"/><path d="M9 8v6.500h6V21M9 10.500h4.500M5.500 9v9H9"/>', bow: '<circle cx="5.500" cy="9.500" r="2"/><path d="M8.500 9.500C12 7.500 15 9 15.500 12L16 21M10.500 9.500v5"/>',
   learn: '<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.500a2.500 2.500 0 1 1 3.700 2.200c-.9.5-1.300 1-1.300 2M12 16.600v.1"/>',
@@ -105,7 +107,7 @@ function clock() {
   if (set.cal === 'manual' && /^\d{4}-\d\d-\d\d$/.test(set.date)) { const [y, m, d] = set.date.split('-').map(Number); if (y > 1899 && y < 2200) abs = Cal.absOf(y, m, d); }
   const c = Cal.civil(abs), noon = new Date(c.y, c.m - 1, c.d, 12), off = -noon.getTimezoneOffset();
   const jan = -new Date(c.y, 0, 1).getTimezoneOffset(), jul = -new Date(c.y, 6, 1).getTimezoneOffset();
-  const [lat, lon] = ZONES[zone] || [40, Math.min(jan, jul) / 4];
+  const [lat, lon] = here() || ZONES[zone] || [40, Math.min(jan, jul) / 4];
   const sun = Cal.sun(c, lat, lon, off);
   const m = Service.moment(abs, min, sun, set.after === 'auto' ? '' : set.after);
   const day = Cal.day(m.heb, set.isr);
@@ -113,6 +115,15 @@ function clock() {
   if (day.yk && m.cur === 'mincha' && min >= sun.set - 75) m.cur = 'neilah';
   return { ...m, abs, min, sun, day };
 }
+// Where the reader is, if they chose to share it. Kept on this device only, and only for the time zone it was found in.
+const here = () => (S.loc && S.loc.zone === zone ? S.loc.at : null);
+function sunOn(abs) {
+  const c = Cal.civil(abs), off = -new Date(c.y, c.m - 1, c.d, 12).getTimezoneOffset();
+  const jan = -new Date(c.y, 0, 1).getTimezoneOffset(), jul = -new Date(c.y, 6, 1).getTimezoneOffset();
+  return Cal.sun(c, ...(here() || ZONES[zone] || [40, Math.min(jan, jul) / 4]), off);
+}
+const zmanOf = abs => Zmanim.list(sunOn(abs), Cal.day(abs, set.isr), Cal.day(abs + 1, set.isr), set.isr);
+const nextZman = now => (set.cal === 'manual' ? null : Zmanim.next([[-1440, zmanOf(now.abs - 1)], [0, zmanOf(now.abs)], [1440, zmanOf(now.abs + 1)]], now.min));
 const hhmm = m => { m = Math.round(m); const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const opt = () => ({ isr: set.isr, nusach: set.nusach, minyan: set.minyan, city: set.city, season: set.season, natl: set.natl, dew: set.dew, boruch: set.boruch, ledavid: set.ledavid, tefillin: set.tefillin === 'yes' || (set.tefillin === 'auto' && !set.isr) });
 function occasion(f) {
@@ -188,7 +199,7 @@ function render(keep) {
 }
 function drawTabs() {
   tabs.hidden = route.name === 'read';
-  const cur = route.name === 'shelf' ? 'library' : route.name;
+  const cur = route.id === 'zman' ? 'today' : route.name === 'shelf' ? 'library' : route.name;
   tabs.innerHTML = Object.entries(TOP).map(([k, t]) => `<button data-tab="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(I[k])}<span>${t}</span></button>`).join('');
 }
 tabs.addEventListener('click', e => {
@@ -202,10 +213,16 @@ function lastInfo(now) {
   if (!l || l.kind !== 'svc' || now.days[l.svc] !== l.abs) return null;
   return l;
 }
+function zmanCard(now) {
+  const z = nextZman(now);
+  if (!z && !zmanOf(now.abs).length) return '';
+  return `<button class="zcard" data-shelf="zman"><span class="lead">${ic(I.sun)}</span><span class="txt"><small>${z ? `Next zman${z.w ? ` · ${z.w}` : ''}` : 'Zmanim'}</small><b>${z ? z.t : 'Times of the day'}</b></span>${z ? `<span class="at">${hhmm(z.at)}</span>` : ''}${ic(I.right)}</button>`;
+}
 function drawToday() {
   const now = clock(), f = now.day, l = lastInfo(now), others = Object.keys(f.yk ? { shacharit: 1, mincha: 1, neilah: 1, maariv: 1 } : Service.NAMES).filter(k => k !== now.cur);
   const n = Service.ALL[now.cur];
   view.innerHTML = `<div class="wrap today"><header><p class="hdate" lang="he">${Cal.hebrewDate(f)}</p><h1>${greeting(f, now)}</h1><p class="occasion">${esc(occasion(f))}</p></header>
+    ${zmanCard(now)}
     <button class="window" data-svc="${now.cur}" aria-label="Open ${serviceTitle(now.cur, now.days[now.cur])}, the current service">${Arch.big(now.cur, Cal.fromAbs(now.days.maariv).d)}<span class="label"><b>${serviceTitle(now.cur, now.days[now.cur])}</b><span lang="he">${n[1]}</span>${modeNow() === 'full' ? '' : `<i class="mode">${modeNow() === 'min' ? 'Emergency Minimum' : 'Speed Mode'}</i>`}</span></button>
     <div class="tiles">${others.map(k => `<button class="tile" data-svc="${k}">${Arch.small(k, Cal.fromAbs(now.days.maariv).d)}<span><b>${Service.ALL[k][0]}</b><span>${Service.ALL[k][2]}</span></span></button>`).join('')}</div>
     <button class="continue" data-continue><span><b>Continue davening</b><span>${l ? `${serviceTitle(l.svc, l.abs)} · ${esc(l.t)}` : `${serviceTitle(now.cur, now.days[now.cur])}, from the beginning`}</span></span>${ic(I.right)}</button></div>`;
@@ -249,17 +266,18 @@ function drawLibrary() {
   const daily = Object.keys(say).map(k => card(`data-svc="${k}" data-abs="${weekday(now.days[k])}"`, 'arch', Arch.small(k, moon), Service.NAMES[k][0], say[k], Service.NAMES[k][1])).join('');
   const shelf = (id, c, i, title, small) => card(`data-shelf="${id}"`, c, ic(I[i]), title, small);
   view.innerHTML = `<div class="wrap">${head('Library', 'סִפְרִיָּה')}
-    <section class="group"><h2>Every day</h2><div class="list shelf">${daily}${card('data-page="bentch"', 'clay', ic(I.bread), 'Birkat Hamazon', 'After a meal, with Shir Hamaalot and the zimun')}${card('data-page="bedtime" data-on="maariv"', 'blue', ic(I.moon), 'Bedtime Shema', 'The last words before sleep')}</div></section>
+    <section class="group"><h2>Every day</h2><div class="list shelf">${daily}${card('data-page="bentch"', 'clay', ic(I.bread), 'Birkat Hamazon', 'After a meal, with Shir Hamaalot and the zimun')}${card('data-page="bedtime" data-on="maariv"', 'blue', ic(I.moon), 'Bedtime Shema', 'The last words before sleep')}${shelf('zman', 'gold', 'sun', 'Zmanim', 'The times of the day, and what each is for')}</div></section>
     <section class="group"><h2>Special days</h2><div class="list shelf">${shelf('shabbat', 'gold', 'candle', 'Shabbat', 'From candles to Havdalah')}${shelf('holidays', 'plum', 'holiday', 'Holidays', 'Festivals, fasts and Rosh Chodesh')}</div></section>
     <section class="group"><h2>More</h2><div class="list shelf">${shelf('psalms', 'blue', 'psalms', 'Psalms and Shema', 'All 150 psalms, and the Shema')}${shelf('blessings', 'sage', 'bless', 'Blessings', 'Food, travel, bedtime and more')}${shelf('learn', 'plum', 'learn', 'How davening works', 'Kaddish, minyan, customs and the calendar')}${shelf('bookmarks', 'clay', 'mark', 'Bookmarks', S.marks.length ? `${S.marks.length} saved` : 'Prayers you save')}</div></section></div>`;
 }
-const SHELF_HEAD = { psalms: ['Psalms and Shema', 'תְּהִלִּים וּשְׁמַע'], bookmarks: ['Bookmarks', 'סִימָנִיּוֹת'], shabbat: ['Shabbat', 'שַׁבָּת'], holidays: ['Holidays', 'חַגִּים וּמוֹעֲדִים'], blessings: ['Blessings', 'בְּרָכוֹת'], learn: ['How davening works', 'סֵדֶר הַתְּפִלָּה'] };
+const SHELF_HEAD = { zman: ['Zmanim', 'זְמַנֵּי הַיּוֹם'], psalms: ['Psalms and Shema', 'תְּהִלִּים וּשְׁמַע'], bookmarks: ['Bookmarks', 'סִימָנִיּוֹת'], shabbat: ['Shabbat', 'שַׁבָּת'], holidays: ['Holidays', 'חַגִּים וּמוֹעֲדִים'], blessings: ['Blessings', 'בְּרָכוֹת'], learn: ['How davening works', 'סֵדֶר הַתְּפִלָּה'] };
 async function drawShelf(keep) {
   const id = route.id, y = view.scrollTop, me = route;
   const h = HOLIDAYS.find(q => q[0] === id);
   const g = id.startsWith('g:') && GUIDES.find(q => 'g:' + q.id === id);
   const top = h ? head(h[1], h[2], 1) : g ? head(g.t, g.h, 1) : head(...SHELF_HEAD[id], 1);
   const put = body => { if (route === me) { view.innerHTML = `<div class="wrap">${top}${body}</div>`; if (keep) view.scrollTop = y; } };
+  if (id === 'zman') { put(zmanBody()); return; }
   if (id === 'bookmarks') {
     put(S.marks.length ? `<div class="list">${[...S.marks].reverse().map(m => row(`data-mark="${esc(markId(m))}"`, esc(m.t), m.id.startsWith('ps:') ? 'Psalms' : m.nus === 'em' ? 'Edot HaMizrach' : 'Ashkenaz', esc(m.h || ''))).join('')}</div>` : `<div class="empty">${ic(I.mark)}<p>Tap the ribbon while you read and the prayer you are in will be kept here.</p></div>`);
     return;
@@ -289,6 +307,31 @@ async function drawShelf(keep) {
   }
   const sat = now.heb + ((6 - now.day.dow) % 7);
   put(SHELVES[id].map(([t, ids]) => `<div class="group"><h2>${t}</h2><div class="list">${ids.map(p => p[0] === '@' ? svcRow(p.slice(1).replace('+1', ''), sat + p.endsWith('+1')) : pageRow(p, id === 'shabbat' ? sat + (p === 'havdalah' || p === 'veyiten' ? 1 : 0) : now.heb, id === 'shabbat' ? onOf(p) : now.cur)).join('')}</div></div>`).join(''));
+}
+/* The times of the day, each with its explanation folded under it */
+function zmanBody() {
+  const now = clock(), L = zmanOf(now.abs), z = nextZman(now), auto = set.cal !== 'manual', loc = here();
+  const past = at => auto && at <= now.min, isNext = q => z && z.shift === 0 && z.id === q.id;
+  const src = s => srcLong(s.replace(/\bPH\b/, 'Peninei Halakhah, Prayer').replace(/\bPH /g, ''));
+  const item = q => `<details class="zman${past(q.two ? Math.max(...q.two.map(x => x[1])) : q.at) ? ' past' : ''}${isNext(q) ? ' next' : ''}" name="zman"><summary><span class="txt"><b>${q.t}</b><small>${q.n}</small><bdi lang="he">${q.h}</bdi></span><span class="at">${isNext(q) ? '<i class="chip">Next</i>' : ''}${q.two ? q.two.map(([w, at]) => `<span>${hhmm(at)}<small>${w}</small></span>`).join('') : `<span>${hhmm(q.at)}</span>`}</span>${ic(I.down)}</summary><div>${q.d}${(q.also || []).length ? `<dl>${q.also.map(([k, at]) => `<div><dt>${k}</dt><dd>${hhmm(at)}</dd></div>`).join('')}</dl>` : ''}<p class="src">${src(q.s)}</p></div></details>`;
+  const place = `<div class="zplace"><p>${loc ? 'Worked out for your location.' : `Estimated from your time zone${ZONES[zone] ? `, for ${esc(zone.split('/').pop().replace(/_/g, ' '))}` : ''}. Elsewhere in the zone it can be off by many minutes.`}</p><div class="modes"><button data-locate>${ic(I.pin)}${loc ? 'Update my location' : 'Use my location'}</button>${loc ? '<button data-unlocate>Stop using it</button>' : ''}</div><p class="src">Your location is kept only on this device.</p></div>`;
+  if (!L.length) return `${place}<div class="empty">${ic(I.sun)}<p>The sun does not rise or set here today, so these times cannot be worked out. Ask a rabbi what to follow.</p></div>`;
+  const hour = Math.round((now.sun.set - now.sun.rise) / 12);
+  return `<p class="note">${longDate(now.abs)}. Tap a time to see what it is for.</p>${['Morning', 'Afternoon', 'Evening'].map(g => `<section class="group"><h2>${g}</h2><div class="list">${L.filter(q => q.g === g).map(item).join('')}</div></section>`).join('')}
+    <details class="fold"><summary><span>What is a seasonal hour?</span>${ic(I.down)}</summary><p class="note">Jewish law divides the daylight into twelve equal parts, in summer and winter alike. Each part is a <i>shaah zmanit</i>, a seasonal hour. Today it is ${hour} minutes long, counted from sunrise to sunset.</p></details>
+    ${place}<p class="est">Good to a minute or two at sea level, and a few more for dawn in a northern summer. Mountains, tall buildings and weather are not counted, so leave a few minutes to spare, and use your community’s calendar for Shabbat and fasts. No rabbi has reviewed this page.</p>`;
+}
+function locate() {
+  const no = 'Your location is not available here';
+  if (!navigator.geolocation) return toast(no);
+  toast('Finding your location');
+  navigator.geolocation.getCurrentPosition(p => {
+    // About a kilometre is close enough for these times
+    S.loc = { zone, at: [p.coords.latitude, p.coords.longitude].map(q => Math.round(q * 100) / 100) };
+    store();
+    if (route.name !== 'read') render(true);
+    toast('Times set for your location');
+  }, e => toast(e.code === 1 ? 'Location is turned off for this app' : no), { maximumAge: 600000, timeout: 15000 });
 }
 const fail = () => `<div class="wait"><p>The text did not load. Check your connection.</p><button class="btn" data-retry>Try again</button></div>`;
 
@@ -602,7 +645,7 @@ function speedIntro(me, b, other) {
     ${note ? `<div class="alert ${note[0]}" role="note"><p>${note[1]}</p><p class="src">${srcLong(note[2])}</p>${/^(soon|gra)$/.test(T.st) && me.svc !== 'mincha' ? `<button class="btn" data-goto="${me.ids.findIndex(x => x.id === 'shema')}">Say the Shema now</button>` : ''}</div>` : ''}
     ${min ? `<div class="alert mid"><p>This is less than a service. It is for real need, not for every day. ${me.svc === 'shacharit' ? 'The sources let a person shorten Pesukei DeZimra in order to pray the Amidah with a minyan. When only time is short, opinions differ, so ask a rabbi.' : 'If you have a few minutes more, use Speed Mode.'}</p></div>` : ''}
     <div class="plan" aria-label="Sections">${plan}</div>
-    ${L.length ? `<dl class="limits">${L.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="est">Estimated from your time zone, and it can be off by many minutes. ${me.svc === 'shacharit' ? 'The two times are the Magen Avraham’s and the Vilna Gaon’s. ' : ''}Use a local calendar for exact times.</p>` : ''}
+    ${L.length ? `<dl class="limits">${L.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="est">${here() ? 'Estimated for your location.' : 'Estimated from your time zone, and it can be off by many minutes.'} ${me.svc === 'shacharit' ? 'The two times are the Magen Avraham’s and the Vilna Gaon’s. ' : ''}Use a local calendar for exact times.</p>` : ''}
     <div class="modes">${min ? '<button data-mode="speed">Speed Mode</button>' : '<button data-mode="min">Emergency Minimum</button>'}<button data-mode="full">Full Siddur</button></div></header>`;
 }
 function speedOutro(me, b) {
@@ -782,7 +825,7 @@ function drawSettings() {
     <div class="sample ${set.nekudot ? '' : 'nonik'}" style="--size:${set.size}"><div class="para">${lines(pair)}</div></div></div></section>
   <section class="group"><h2>Calendar</h2><div class="list">
     <div class="set"><b>Date</b>${seg('cal', [['auto', 'Automatic'], ['manual', 'Manual']])}${set.cal === 'manual' ? `<input type="date" min="1900-01-01" max="2199-12-31" value="${iso}" data-date aria-label="Date">` : ''}<small style="margin-top:9px"><span lang="he" style="font-size:18px">${Cal.hebrewDate(now.day)}</span> · ${Cal.englishDate(now.day)}</small></div>
-    <div class="set"><b>After sunset</b>${seg('after', [['auto', 'Automatic'], ['no', 'Not yet'], ['yes', 'Yes']])}<small>The Hebrew day begins at sunset${now.sun.rough ? '' : `, about ${hhmm(now.sun.set)} today. This is estimated from your time zone, so for exact times use a local calendar`}. Your choice here resets at midnight.</small></div>
+    <div class="set"><b>After sunset</b>${seg('after', [['auto', 'Automatic'], ['no', 'Not yet'], ['yes', 'Yes']])}<small>The Hebrew day begins at sunset${now.sun.rough ? '' : `, about ${hhmm(now.sun.set)} today. This is estimated from ${here() ? 'your location' : 'your time zone'}, so for exact times use a local calendar. <button class="link" data-shelf="zman">All zmanim</button>`}. Your choice here resets at midnight.</small></div>
     <div class="set"><b>Place</b>${seg('isr', [['true', 'Israel'], ['false', 'Diaspora']])}<small>Sets the length of festivals, the prayer for rain and the Torah portion.</small></div></div></section>
   <section class="group"><h2>Customs</h2><div class="list"><details class="set more"><summary><span><b>Where customs differ</b><small>Set these to match your family or synagogue</small></span>${ic(I.down)}</summary>
     ${custom('ledavid', 'Psalm 27, LeDavid', [['yes', 'To Shemini Atzeret'], ['yk', 'To Yom Kippur'], ['no', 'Not said']], 'It starts on 1 Elul.')}
@@ -844,6 +887,8 @@ view.addEventListener('click', e => {
   else if ('bookmark' in d) bookmark(b);
   else if ('focus' in d) toggleFocus();
   else if ('retry' in d) render();
+  else if ('locate' in d) locate();
+  else if ('unlocate' in d) { S.loc = null; store(); render(true); }
   else if (d.sw) { set[d.sw] = !set[d.sw]; saveSettings(); again(`[data-sw="${d.sw}"]`); }
   else if (d.set) {
     set[d.set] = d.v === 'true' ? true : d.v === 'false' ? false : d.v;
