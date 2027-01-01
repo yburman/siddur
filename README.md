@@ -20,6 +20,7 @@ The texts come from [Sefaria](https://www.sefaria.org).
 | Edot HaMizrach Rosh Hashanah | Machzor Edot HaMizrach on Sefaria | Not stated by Sefaria |
 | Yizkor | Wikipedia and the Sefaria community | CC BY-SA, CC0 |
 | Dates of the Torah readings (references only) | [Hebcal leyning](https://github.com/hebcal/hebcal-leyning) | BSD 2-Clause |
+| Magnetic north, for the direction of Jerusalem | World Magnetic Model 2025, NOAA and the British Geological Survey | Public domain |
 | Psalms | Tanach with Nikkud, JPS 1917 translation | Public domain |
 
 Changes: the Metsudah English is matched to the Hebrew phrase by phrase and lightly edited, and is also used for Edot HaMizrach. Phrases it does not cover, the Kaddish, the explanations and the transliteration were made for this app.
