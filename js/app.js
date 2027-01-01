@@ -19,6 +19,7 @@ const I = {
   down: '<path d="M6 9.500l6 6 6-6"/>',
   jump: '<g stroke="none"><circle cx="5" cy="6.500" r="2" fill="var(--gold)"/><circle cx="5" cy="12" r="2" fill="var(--blue)"/><circle cx="5" cy="17.500" r="2" fill="var(--plum)"/></g><path d="M10.500 6.500H20M10.500 12H20M10.500 17.500H17"/>',
   sun: '<path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 5.500v3M4.500 10.500l2 1.700M19.500 10.500l-2 1.700M8 21.500h8"/>',
+  way: '<circle cx="12" cy="12" r="8.500"/><path d="M15.800 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/>',
   pin: '<path d="M12 21c4-4.500 6.500-7.700 6.500-11a6.500 6.500 0 0 0-13 0c0 3.300 2.500 6.500 6.500 11z"/><circle cx="12" cy="10" r="2.300"/>',
   bolt: '<path d="M13 3.500L6 13.500h5.500L11 20.500l7-10h-5.500z"/>',
   stand: '<circle cx="12" cy="4.500" r="2"/><path d="M12 8v7M8.500 11h7M12 15l-2.500 6M12 15l2.500 6"/>', sit: '<circle cx="9" cy="4.500" r="2"/><path d="M9 8v6.500h6V21M9 10.500h4.500M5.500 9v9H9"/>', bow: '<circle cx="5.500" cy="9.500" r="2"/><path d="M8.500 9.500C12 7.500 15 9 15.500 12L16 21M10.500 9.500v5"/>',
@@ -27,7 +28,7 @@ const I = {
 };
 
 /* ---------- State ---------- */
-const DEFAULTS = { nusach: 'ash', minyan: 'alone', interlinear: true, english: true, translit: true, nekudot: true, notes: true, guide: true, size: 1, cal: 'auto', date: '', after: 'auto', afterDay: 0, isr: false, theme: 'auto', city: 'open', season: 'auto', natl: 'no', dew: 'auto', tefillin: 'auto', boruch: 'auto', ledavid: 'yes', mode: 'full', emerg: false, who: 'any' };
+const DEFAULTS = { nusach: 'ash', minyan: 'alone', interlinear: true, english: true, translit: true, nekudot: true, notes: true, guide: true, size: 1, cal: 'auto', date: '', after: 'auto', afterDay: 0, isr: false, theme: 'auto', city: 'open', season: 'auto', natl: 'no', dew: 'auto', tefillin: 'auto', way: 'short', boruch: 'auto', ledavid: 'yes', mode: 'full', emerg: false, who: 'any' };
 const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const KEY = 'siddur.v1';
 let S = { set: { ...DEFAULTS, isr: /Jerusalem|Tel_Aviv/.test(zone) }, marks: [], last: null, at: 0 };
@@ -199,7 +200,7 @@ function render(keep) {
 }
 function drawTabs() {
   tabs.hidden = route.name === 'read';
-  const cur = route.id === 'zman' ? 'today' : route.name === 'shelf' ? 'library' : route.name;
+  const cur = /^(zman|mizrach)$/.test(route.id) ? 'today' : route.name === 'shelf' ? 'library' : route.name;
   tabs.innerHTML = Object.entries(TOP).map(([k, t]) => `<button data-tab="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ic(I[k])}<span>${t}</span></button>`).join('');
 }
 tabs.addEventListener('click', e => {
@@ -221,11 +222,12 @@ function zmanCard(now) {
 function drawToday() {
   const now = clock(), f = now.day, l = lastInfo(now), others = Object.keys(f.yk ? { shacharit: 1, mincha: 1, neilah: 1, maariv: 1 } : Service.NAMES).filter(k => k !== now.cur);
   const n = Service.ALL[now.cur];
-  view.innerHTML = `<div class="wrap today"><header><p class="hdate" lang="he">${Cal.hebrewDate(f)}</p><h1>${greeting(f, now)}</h1><p class="occasion">${esc(occasion(f))}</p></header>
+  view.innerHTML = `<div class="wrap today">${wayMini()}<header><p class="hdate" lang="he">${Cal.hebrewDate(f)}</p><h1>${greeting(f, now)}</h1><p class="occasion">${esc(occasion(f))}</p></header>
     ${zmanCard(now)}
     <button class="window" data-svc="${now.cur}" aria-label="Open ${serviceTitle(now.cur, now.days[now.cur])}, the current service">${Arch.big(now.cur, Cal.fromAbs(now.days.maariv).d)}<span class="label"><b>${serviceTitle(now.cur, now.days[now.cur])}</b><span lang="he">${n[1]}</span>${modeNow() === 'full' ? '' : `<i class="mode">${modeNow() === 'min' ? 'Emergency Minimum' : 'Speed Mode'}</i>`}</span></button>
     <div class="tiles">${others.map(k => `<button class="tile" data-svc="${k}">${Arch.small(k, Cal.fromAbs(now.days.maariv).d)}<span><b>${Service.ALL[k][0]}</b><span>${Service.ALL[k][2]}</span></span></button>`).join('')}</div>
     <button class="continue" data-continue><span><b>Continue davening</b><span>${l ? `${serviceTitle(l.svc, l.abs)} · ${esc(l.t)}` : `${serviceTitle(now.cur, now.days[now.cur])}, from the beginning`}</span></span>${ic(I.right)}</button></div>`;
+  listen();
 }
 
 /* ---------- Library ---------- */
@@ -266,11 +268,11 @@ function drawLibrary() {
   const daily = Object.keys(say).map(k => card(`data-svc="${k}" data-abs="${weekday(now.days[k])}"`, 'arch', Arch.small(k, moon), Service.NAMES[k][0], say[k], Service.NAMES[k][1])).join('');
   const shelf = (id, c, i, title, small) => card(`data-shelf="${id}"`, c, ic(I[i]), title, small);
   view.innerHTML = `<div class="wrap">${head('Library', 'סִפְרִיָּה')}
-    <section class="group"><h2>Every day</h2><div class="list shelf">${daily}${card('data-page="bentch"', 'clay', ic(I.bread), 'Birkat Hamazon', 'After a meal, with Shir Hamaalot and the zimun')}${card('data-page="bedtime" data-on="maariv"', 'blue', ic(I.moon), 'Bedtime Shema', 'The last words before sleep')}${shelf('zman', 'gold', 'sun', 'Zmanim', 'The times of the day, and what each is for')}</div></section>
+    <section class="group"><h2>Every day</h2><div class="list shelf">${daily}${card('data-page="bentch"', 'clay', ic(I.bread), 'Birkat Hamazon', 'After a meal, with Shir Hamaalot and the zimun')}${card('data-page="bedtime" data-on="maariv"', 'blue', ic(I.moon), 'Bedtime Shema', 'The last words before sleep')}${shelf('zman', 'gold', 'sun', 'Zmanim', 'The times of the day, and what each is for')}${shelf('mizrach', 'clay', 'way', 'Facing Jerusalem', 'Which way to stand for the Amidah')}</div></section>
     <section class="group"><h2>Special days</h2><div class="list shelf">${shelf('shabbat', 'gold', 'candle', 'Shabbat', 'From candles to Havdalah')}${shelf('holidays', 'plum', 'holiday', 'Holidays', 'Festivals, fasts and Rosh Chodesh')}</div></section>
     <section class="group"><h2>More</h2><div class="list shelf">${shelf('psalms', 'blue', 'psalms', 'Psalms and Shema', 'All 150 psalms, and the Shema')}${shelf('blessings', 'sage', 'bless', 'Blessings', 'Food, travel, bedtime and more')}${shelf('learn', 'plum', 'learn', 'How davening works', 'Kaddish, minyan, customs and the calendar')}${shelf('bookmarks', 'clay', 'mark', 'Bookmarks', S.marks.length ? `${S.marks.length} saved` : 'Prayers you save')}</div></section></div>`;
 }
-const SHELF_HEAD = { zman: ['Zmanim', 'זְמַנֵּי הַיּוֹם'], psalms: ['Psalms and Shema', 'תְּהִלִּים וּשְׁמַע'], bookmarks: ['Bookmarks', 'סִימָנִיּוֹת'], shabbat: ['Shabbat', 'שַׁבָּת'], holidays: ['Holidays', 'חַגִּים וּמוֹעֲדִים'], blessings: ['Blessings', 'בְּרָכוֹת'], learn: ['How davening works', 'סֵדֶר הַתְּפִלָּה'] };
+const SHELF_HEAD = { mizrach: ['Facing Jerusalem', 'מִזְרָח'], zman: ['Zmanim', 'זְמַנֵּי הַיּוֹם'], psalms: ['Psalms and Shema', 'תְּהִלִּים וּשְׁמַע'], bookmarks: ['Bookmarks', 'סִימָנִיּוֹת'], shabbat: ['Shabbat', 'שַׁבָּת'], holidays: ['Holidays', 'חַגִּים וּמוֹעֲדִים'], blessings: ['Blessings', 'בְּרָכוֹת'], learn: ['How davening works', 'סֵדֶר הַתְּפִלָּה'] };
 async function drawShelf(keep) {
   const id = route.id, y = view.scrollTop, me = route;
   const h = HOLIDAYS.find(q => q[0] === id);
@@ -278,6 +280,7 @@ async function drawShelf(keep) {
   const top = h ? head(h[1], h[2], 1) : g ? head(g.t, g.h, 1) : head(...SHELF_HEAD[id], 1);
   const put = body => { if (route === me) { view.innerHTML = `<div class="wrap">${top}${body}</div>`; if (keep) view.scrollTop = y; } };
   if (id === 'zman') { put(zmanBody()); return; }
+  if (id === 'mizrach') { put(wayBody()); listen(); return; }
   if (id === 'bookmarks') {
     put(S.marks.length ? `<div class="list">${[...S.marks].reverse().map(m => row(`data-mark="${esc(markId(m))}"`, esc(m.t), m.id.startsWith('ps:') ? 'Psalms' : m.nus === 'em' ? 'Edot HaMizrach' : 'Ashkenaz', esc(m.h || ''))).join('')}</div>` : `<div class="empty">${ic(I.mark)}<p>Tap the ribbon while you read and the prayer you are in will be kept here.</p></div>`);
     return;
@@ -326,12 +329,112 @@ function locate() {
   if (!navigator.geolocation) return toast(no);
   toast('Finding your location');
   navigator.geolocation.getCurrentPosition(p => {
-    // About a kilometre is close enough for these times
+    // About a kilometre is close enough for the times and the direction
     S.loc = { zone, at: [p.coords.latitude, p.coords.longitude].map(q => Math.round(q * 100) / 100) };
     store();
     if (route.name !== 'read') render(true);
-    toast('Times set for your location');
+    else if (ctx) { document.querySelectorAll('.face').forEach(q => { q.outerHTML = wayLine(); }); if (sheet.open && sheet.querySelector('.way')) waySheet(); }
+    toast('Set for your location');
   }, e => toast(e.code === 1 ? 'Location is turned off for this app' : no), { maximumAge: 600000, timeout: 15000 });
+}
+/* ---------- Which way Jerusalem is ---------- */
+// null: too little is known. {near}: the reader is in Jerusalem, or too close for a place rounded to a kilometre.
+function wayOf() {
+  const mine = here(), at = mine || ZONES[zone];
+  if (!at) return null;
+  const km = Way.km(at);
+  if (mine && km < 5) return { near: true };
+  // A time zone spans hundreds of miles, so close to Israel it says nothing about the direction
+  if (!mine && km < 700) return null;
+  const short = Way.short(at), flat = Way.flat(at);
+  return { at, mine: !!mine, short, flat, b: set.way === 'flat' ? flat : short, two: Math.abs(Way.turn(short - flat + 180) - 180) >= 4 };
+}
+const deg = d => Math.round(d) % 360;
+// The dial. The phone's compass turns everything in .spin; until it is on, north is at the top.
+function rose(w, big) {
+  const ring = big ? Array.from({ length: 72 }, (_, i) => `<path class="${i % 18 ? 'tick' : 'tick main'}" d="M50 ${i % 6 ? 7.5 : 6}V10" transform="rotate(${i * 5} 50 50)"/>`).join('') + ['N', 'E', 'S', 'W'].map((c, i) => `<g transform="rotate(${i * 90} 50 50)"><text x="50" y="20" class="${i ? '' : 'north'}">${c}</text></g>`).join('') : '<path class="nmark" d="M50 5v17"/>';
+  const other = big && w && w.two ? `<path class="other" d="M50 50V24" transform="rotate(${set.way === 'flat' ? w.short : w.flat} 50 50)"/>` : '';
+  const hand = w && !w.near ? `${other}<g class="hand" transform="rotate(${w.b} 50 50)">${big ? '<path d="M50 62V26"/><path class="tip" d="M50 12l6.500 16-6.500-3.500-6.500 3.500z"/>' : '<path class="tip" d="M50 14l17 56-17-11-17 11z"/>'}</g>` : `<path class="arch" d="M36 66V46a14 14 0 0 1 28 0v20z"/>`;
+  return `<svg class="rose${big ? ' big' : ''}" viewBox="0 0 100 100" aria-hidden="true"><circle class="face-of" cx="50" cy="50" r="${big ? 46 : 47}"/><g class="spin" style="transform:rotate(${-compass.turned}deg)">${ring}${hand}</g>${big ? '<circle class="hub" cx="50" cy="50" r="2.200"/>' : ''}</svg>`;
+}
+const wayText = w => !w ? 'Set your location to see the way' : w.near ? 'You are in or near Jerusalem' : `Jerusalem is ${Way.word(w.b)} of here, ${deg(w.b)}° from north`;
+function wayMini() {
+  const w = wayOf();
+  return `<button class="mini" data-shelf="mizrach" aria-label="Facing Jerusalem. ${wayText(w)}">${rose(w)}<span>Jerusalem</span></button>`;
+}
+function wayLine() {
+  const w = wayOf();
+  return `<button class="face" data-face>${rose(w)}<span>Face Jerusalem${w && !w.near ? `: <b>${Way.word(w.b)}</b>` : ''}</span></button>`;
+}
+function dial(w) {
+  if (!w) return `<div class="way">${rose(null, true)}<p class="bear"><b>Where are you?</b><span>${ZONES[zone] ? 'Your time zone is too close to Jerusalem to tell the direction from it.' : 'Your time zone does not say enough.'} Use your location to see the way.</span></p></div>`;
+  if (w.near) return `<div class="way">${rose(w, true)}<p class="bear"><b>You are in or near Jerusalem</b><span>Face the Temple Mount. This is too close for the dial to point to it.</span></p></div>`;
+  return `<div class="way"><div class="dial"><i class="top" aria-hidden="true"></i>${rose(w, true)}</div><p class="bear"><b>${Way.word(w.b).replace(/^./, c => c.toUpperCase())}</b><span>${deg(w.b)}° clockwise from north</span></p><p class="turn" role="status"></p>
+    <p class="hold"></p><div class="modes"><button data-compass>${ic(I.way)}Use my phone’s compass</button></div></div>`;
+}
+const wayPlace = w => `<div class="zplace"><p>${here() ? 'Worked out for your location.' : ZONES[zone] && w ? `Estimated from your time zone, for ${esc(zone.split('/').pop().replace(/_/g, ' '))}. Your own location is more exact.` : ''}</p><div class="modes"><button data-locate>${ic(I.pin)}${here() ? 'Update my location' : 'Use my location'}</button></div><p class="src">Your location is kept only on this device.</p></div>`;
+function wayBody() {
+  const w = wayOf();
+  const two = !w || w.near || !w.two ? '' : `<section class="group"><h2>Which line to follow</h2><div class="list"><div class="set">${seg('way', [['short', `Over the globe, ${deg(w.short)}°`], ['flat', `On a flat map, ${deg(w.flat)}°`]])}<small>The arrow follows your choice, and the dotted line shows the other. Authorities differ, so follow your community or ask a rabbi.</small></div></div></section>`;
+  return `<p class="note">For the Amidah, stand facing Jerusalem. For most of the rest you may face any way.</p>${dial(w)}${wayPlace(w)}${two}
+    <details class="fold"><summary><span>Why are there two directions?</span>${ic(I.down)}</summary><p class="note"><b>Over the globe</b> is the shortest path, the way a plane flies. From North America it starts out toward the northeast. The Shulchan Aruch HaRav measures this way.</p><p class="note"><b>On a flat map</b> is the straight line you would draw on a wall map. From North America it runs close to due east. This is how the Levush is usually understood, and many people simply face east.</p><p class="note">The Aruch HaShulchan says you need not be exact: leaning a little toward the Land of Israel is enough, with your heart on Jerusalem.</p><p class="src">Shulchan Aruch HaRav, Orach Chayim 94:2; Mishnah Berurah 94:11; Aruch HaShulchan, Orach Chayim 94:8–9. How the Levush is understood is from Chabad.org and Hakirah, volume 11. The Levush itself was not checked.</p></details>
+    <details class="fold"><summary><span>When you cannot face that way</span>${ic(I.down)}</summary><p class="note"><b>In a synagogue</b>, face the way everyone is standing. If that is not toward Jerusalem, turn only your head.</p><p class="note"><b>If you do not know the way</b>, direct your heart to your Father in Heaven. You do not repeat the prayer if you were wrong.</p><p class="note"><b>If you already began the wrong way</b>, keep your feet where they are and turn your face if you can. In a synagogue, some say to turn around to match everyone else.</p><p class="note"><b>In Israel</b>, face Jerusalem. <b>In Jerusalem</b>, face the Temple Mount.</p><p class="src">Shulchan Arukh, Orach Chayim 94:1–3; Mishnah Berurah 94:9–10; Peninei Halakhah, Prayer 17:3.</p></details>
+    <p class="est">The dial allows for the gap between a compass’s north and true north. Metal, magnets and phone cases can throw a compass off. No rabbi has reviewed this page.</p>`;
+}
+function waySheet() {
+  const w = wayOf();
+  sheet.innerHTML = `<div class="sheet-head"><h2 id="sheet-title">Facing Jerusalem</h2><button class="icon" data-close aria-label="Close">${ic(I.close)}</button></div><div class="sheet-body">${dial(w)}${wayPlace(w)}</div>`;
+  if (!sheet.open) sheet.showModal();
+  listen();
+}
+/* The phone's compass. want: the reader turned it on. at: the last true heading, or null. turned: the same without jumps at north. */
+const compass = { want: false, on: false, at: null, turned: 0, rough: false };
+const EV = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+function heard(e) {
+  if (!document.querySelector('.rose')) { removeEventListener(EV, heard); compass.on = false; return; }
+  const ios = typeof e.webkitCompassHeading === 'number';
+  if (ios ? e.webkitCompassAccuracy < 0 : e.alpha === null || !(e.absolute || EV === 'deviceorientationabsolute')) return;
+  const w = wayOf();
+  if (!w || w.near) return;
+  const first = compass.at === null, side = (screen.orientation && screen.orientation.angle) || 0;
+  compass.at = Way.turn((ios ? e.webkitCompassHeading : 360 - e.alpha) + side + Way.declination(w.at));
+  compass.rough = ios && e.webkitCompassAccuracy > 25;
+  compass.turned += Way.turn(compass.at - compass.turned + 180) - 180;
+  if (first) S.compass = true, store();
+  point(w);
+}
+function point(w) {
+  document.querySelectorAll('.spin').forEach(q => { q.style.transform = `rotate(${-compass.turned}deg)`; });
+  const box = document.querySelector('.way .dial');
+  if (!box) return;
+  const off = Way.turn(w.b - compass.at + 180) - 180, was = box.classList.contains('hit'), hit = Math.abs(off) <= (was ? 9 : 6);
+  const say = (q, t) => { const el = box.parentNode.querySelector(q); if (el.textContent !== t) el.textContent = t; };
+  box.classList.add('live');
+  box.classList.toggle('hit', hit);
+  say('.turn', hit ? 'You are facing Jerusalem' : Math.abs(off) > 150 ? 'Turn around' : off > 0 ? 'Turn right' : 'Turn left');
+  say('.hold', compass.rough ? 'The compass is unsure. Move the phone in a figure eight.' : 'Hold the phone flat, with its top pointing away from you.');
+  box.parentNode.querySelector('.modes').hidden = true;
+}
+// Called whenever a dial comes on the screen
+function listen() {
+  const hold = document.querySelector('.way .hold'), w = wayOf();
+  if (hold) hold.textContent = 'North is at the top. Face north, then turn to follow the arrow.';
+  // It worked here before, so try again. An iPhone may stay silent until the button is tapped, and then the button is still there.
+  if (S.compass) compass.want = true;
+  if (!compass.want) return;
+  if (!compass.on) { addEventListener(EV, heard); compass.on = true; }
+  if (compass.at !== null && w && !w.near) point(w);
+}
+async function startCompass() {
+  const no = 'No compass was found on this device';
+  if (typeof DeviceOrientationEvent === 'undefined') return toast(no);
+  try {
+    // An iPhone asks the reader first, and only after a tap
+    if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return toast('The compass is turned off for this app');
+  } catch { return toast(no); }
+  compass.want = true;
+  listen();
+  setTimeout(() => { if (compass.at === null) { compass.want = compass.on = false; removeEventListener(EV, heard); toast(no); } }, 2500);
 }
 const fail = () => `<div class="wait"><p>The text did not load. Check your connection.</p><button class="btn" data-retry>Try again</button></div>`;
 
@@ -425,6 +528,7 @@ async function drawReader() {
     ${body}
     <nav class="step" aria-label="Pages">${ps ? nb(me.i - 1, 'prev', 'Previous', I.left) + (me.ids[me.i + 1] ? nb(me.i + 1, 'next', 'Next', I.right) : end) : end}</nav></div>`;
   me.at = -1;
+  listen();
   const settle = () => { if (route.name === 'read' && ctx === me) { measure(); if (me.to) land(me.to); else where(); } };
   settle();
   if (watch) watch.disconnect();
@@ -531,6 +635,7 @@ function pageBody(b, p, cur, me, o_, tag) {
   }
   const cues = rule ? (POSES[nus][cur.id] || []).filter(c => Cal.test(c.c, o)) : [];
   const cue = c => { cues.splice(cues.indexOf(c), 1); if (c.to !== 'b') me.pose = c.to; return poseLine(c.to, c.say); };
+  if (rule && /^(amida-|musaf-|neilah$)/.test(cur.id)) out.push(wayLine());
   if (rule || me.sp) out.push(howTo(cur.id, nus, me));
   if (cur.id === 'bentch') out.push(zimunAsk(me));
   if (cur.id === 'newmonth') out.push(monthBody(me));
@@ -768,6 +873,8 @@ sheet.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.step) { sheet.close(); step(+d.step); }
+  else if ('locate' in d) locate();
+  else if ('compass' in d) startCompass();
   else if (d.open) { const l = document.getElementById('lg' + d.open), was = l.hidden;
     sheet.querySelectorAll('.lb').forEach(q => { q.hidden = true; });
     sheet.querySelectorAll('[data-open]').forEach(q => q.setAttribute('aria-expanded', 'false'));
@@ -888,6 +995,8 @@ view.addEventListener('click', e => {
   else if ('focus' in d) toggleFocus();
   else if ('retry' in d) render();
   else if ('locate' in d) locate();
+  else if ('face' in d) waySheet();
+  else if ('compass' in d) startCompass();
   else if ('unlocate' in d) { S.loc = null; store(); render(true); }
   else if (d.sw) { set[d.sw] = !set[d.sw]; saveSettings(); again(`[data-sw="${d.sw}"]`); }
   else if (d.set) {

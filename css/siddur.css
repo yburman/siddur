@@ -52,7 +52,7 @@ h1, h2, h3, .serif { font-family: var(--serif); font-weight: 400; text-wrap: bal
 #tabs [aria-current] { background: var(--sage-wash); color: var(--sage); font-weight: 600; }
 
 /* Today */
-.today { min-height: 100%; display: flex; flex-direction: column; padding-top: calc(var(--top) + 26px); padding-bottom: calc(var(--bottom) + 100px); }
+.today { position: relative; min-height: 100%; display: flex; flex-direction: column; padding-top: calc(var(--top) + 26px); padding-bottom: calc(var(--bottom) + 100px); }
 .today header { text-align: center; }
 .hdate { font-size: 21px; line-height: 1.3; color: var(--gold-ink); }
 .today h1 { font-size: 33px; line-height: 1.2; margin-top: 6px; }
@@ -404,3 +404,48 @@ dl.plainlist { padding-left: 20px; }
 .plainlist dt { font-weight: 600; }
 .plainlist dd { margin: 0; color: var(--soft); }
 .focus .alert, .focus .plan, .focus .limits, .focus .est, .focus .modes, .focus .outro, .focus .speed .mode { display: none; }
+
+/* Which way Jerusalem is */
+.rose { display: block; overflow: visible; }
+.rose .spin { transform-origin: 50px 50px; transition: transform .18s linear; }
+.rose .face-of { fill: var(--paper); stroke: var(--line); stroke-width: 2; }
+.rose .hand { stroke: var(--clay); stroke-width: 2; fill: none; }
+.rose .tip, .rose .arch { fill: var(--clay); stroke: none; }
+.rose .nmark { stroke: var(--gold); stroke-width: 6; stroke-linecap: round; }
+.mini { position: absolute; top: calc(var(--top) + 8px); right: 14px; width: 66px; min-height: 62px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 2px 0 0; z-index: 1; }
+.mini .rose { width: 38px; height: 38px; }
+.mini span { font-size: 13px; line-height: 1.1; color: var(--soft); }
+.face { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; margin: -12px auto 14px; padding: 4px 16px 4px 8px; border-radius: 22px; border: 1px solid var(--line); background: var(--paper); font-size: 16px; line-height: 1.3; }
+.face .rose { width: 30px; height: 30px; flex: none; }
+.face b { font-weight: 600; }
+.focus .face { display: none; }
+.way { text-align: center; padding-top: 8px; }
+.way .dial { position: relative; width: min(250px, 70vw); margin: 14px auto 0; }
+.way .rose.big { width: min(250px, 70vw); margin: 0 auto; }
+.sheet-body .way .dial, .sheet-body .rose.big { width: 200px; }
+.rose.big .face-of { stroke: var(--gold); stroke-width: 1; }
+.rose.big .tick { stroke: var(--soft); stroke-width: .5; opacity: .6; }
+.rose.big .tick.main { stroke: var(--gold-ink); stroke-width: 1.2; opacity: 1; }
+.rose.big text { font: 400 8px var(--serif); fill: var(--soft); text-anchor: middle; }
+.rose.big text.north { fill: var(--gold-ink); font-weight: 500; }
+.rose.big .other { stroke: var(--blue); stroke-width: 1.4; stroke-dasharray: .1 3; stroke-linecap: round; }
+.rose.big .hub { fill: var(--clay); }
+.way .top { display: none; position: absolute; top: -9px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-top: 9px solid var(--ink); border-bottom: 0; }
+.way .live .top { display: block; }
+.way .hit .face-of { fill: var(--sage-wash); stroke: var(--sage); stroke-width: 2; }
+.way .hit .hand { stroke: var(--sage); }
+.way .hit .tip, .way .hit .arch, .way .hit .hub { fill: var(--sage); }
+.way .bear { margin-top: 14px; }
+.way .bear b { display: block; font: 400 26px/1.2 var(--serif); }
+.way .bear span { display: block; font-size: 16px; line-height: 1.4; color: var(--soft); text-wrap: balance; }
+.way .turn { margin-top: 8px; font-size: 18px; font-weight: 600; color: var(--clay); }
+.way .turn:empty { display: none; }
+.way .hit ~ .turn { color: var(--sage); }
+.way .hold { margin-top: 8px; font-size: 16px; line-height: 1.4; color: var(--soft); text-wrap: balance; }
+.way .modes { margin-top: 14px; }
+.way .modes button { display: inline-flex; align-items: center; gap: 7px; }
+.way .modes .svg { width: 20px; height: 20px; }
+.sheet-body .zplace { margin: 14px 6px 4px; }
+@media (max-width: 370px) { .mini { right: 6px; } }
+@media (max-height: 740px) { .mini { top: calc(var(--top) + 2px); } .mini .rose { width: 34px; height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .rose .spin { transition: none; } }
